@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}MTG Gather · tableau de bord{% endblock %}
+{% block content %}
+
+<div class="level mb-5">
+  <div class="level-left">
+    <div>
+      <p class="is-size-7 is-uppercase text-muted">Saison en cours</p>
+      <h1 class="title is-3 has-text-white mb-1">Tableau de bord</h1>
+      <p class="text-muted">Standard · {{ stats.total }} partie{{ stats.total|pluralize }} enregistrée{{ stats.total|pluralize }}</p>
+    </div>
+  </div>
+  <div class="level-right">
+    <a class="button is-primary" href="{% url 'mtgather:list' %}">Voir les parties</a>
+  </div>
+</div>
+
+<div class="columns is-multiline is-variable is-4">
+  <div class="column is-3">
+    <div class="metric">
+      <p class="metric-label">Taux de victoire</p>
+      <p class="metric-value">{{ stats.win_rate }}<span class="metric-unit">%</span></p>
+      <div class="rate-bar mt-3"><span style="width: {{ stats.win_rate }}%"></span></div>
+      <p class="is-size-7 text-muted mt-2">{{ stats.wins }} V · {{ stats.losses }} D</p>
+    </div>
+  </div>
+  <div class="column is-3">
+    <div class="metric">
+      <p class="metric-label">Parties jouées</p>
+      <p class="metric-value">{{ stats.total }}</p>
+      <p class="is-size-7 text-muted mt-2">depuis le début du suivi</p>
+    </div>
+  </div>
+  <div class="column is-3">
+    <div class="metric">
+      <p class="metric-label">Série actuelle</p>
+      <p class="metric-value">
+        {% if stats.streak %}{{ stats.streak }}{% else %}0{% endif %}
+        {% if stats.streak_kind == 'win' %}<span class="tag is-success ml-2">victoires</span>
+        {% elif stats.streak_kind == 'loss' %}<span class="tag is-danger ml-2">défaites</span>{% endif %}
+      </p>
+      <p class="is-size-7 text-muted mt-2">dans l'ordre des parties</p>
+    </div>
+  </div>
+  <div class="column is-3">
+    <div class="metric">
+      <p class="metric-label">Durée moyenne</p>
+      <p class="metric-value">{{ stats.avg_turns }}<span class="metric-unit">tours</span></p>
+      <p class="is-size-7 text-muted mt-2">
+        {% if stats.fastest_win %}victoire la plus rapide : tour {{ stats.fastest_win }}{% else %}pas encore de victoire{% endif %}
+      </p>
+    </div>
+  </div>
+</div>
+
+<div class="columns is-variable is-5 mt-5">
+  <div class="column is-8">
+    <div class="box has-background-transparent" style="border:1px solid var(--bulma-border)">
+      <div class="level mb-4">
+        <div class="level-left"><h2 class="title is-5 has-text-white mb-0">Dernières parties</h2></div>
+        <div class="level-right"><a class="is-size-7" href="{% url 'mtgather:list' %}">tout voir</a></div>
+      </div>
+
+      {% if recent %}
+      <div class="table-container">
+      <table class="table is-fullwidth is-clean">
+        <thead>
+          <tr>
+            <th>Résultat</th>
+            <th>Deck</th>
+            <th class="has-text-centered">Tours</th>
+            <th class="has-text-centered">Vie</th>
+            <th class="has-text-right">Détail</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in recent %}
+          <tr>
+            <td>
+              {% if m.is_win %}
+                <span class="tag is-success is-light result-pill">Victoire</span>
+              {% else %}
+                <span class="tag is-danger is-light result-pill">Défaite</span>
+              {% endif %}
+            </td>
+            <td>{{ m.deck.name|default:"—" }}</td>
+            <td class="has-text-centered">{{ m.turns }}</td>
+            <td class="has-text-centered text-muted">
+              {% if m.is_win %}{{ m.life_for }} / {{ m.life_against }}{% else %}{{ m.life_for }} / {{ m.life_against }}{% endif %}
+            </td>
+            <td class="has-text-right"><a class="is-size-7" href="{% url 'mtgather:detail' m.pk %}">ouvrir</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <p class="mb-2">Aucune partie enregistrée.</p>
+        <p class="is-size-7">Importe ton log avec <code>manage.py import_log</code> pour remplir le tableau.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="column is-4">
+    <div class="box has-background-transparent" style="border:1px solid var(--bulma-border)">
+      <h2 class="title is-5 has-text-white mb-4">Par deck</h2>
+      {% if by_deck %}
+        {% for deck in by_deck %}
+        <div class="mb-4">
+          <div class="level is-mobile mb-1">
+            <div class="level-left"><span class="has-text-weight-semibold">{{ deck.name }}</span></div>
+            <div class="level-right"><span class="is-size-7 text-muted">{{ deck.wins }}/{{ deck.total }}</span></div>
+          </div>
+          <div class="rate-bar">
+            <span style="width: {% widthratio deck.wins deck.total 100 %}%"></span>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="empty-state is-size-7">Aucun deck associé aux parties.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="columns is-variable is-4 mt-5">
+  <div class="column is-4">
+    <div class="metric">
+      <p class="metric-label mb-2">Compte</p>
+      {% if inventory %}
+      <div class="level is-mobile mb-1"><span class="is-size-7 text-muted">Or</span><span>{{ inventory.gold }}</span></div>
+      <div class="level is-mobile mb-1"><span class="is-size-7 text-muted">Gemmes</span><span>{{ inventory.gems }}</span></div>
+      <div class="level is-mobile mb-1"><span class="is-size-7 text-muted">Coffre</span><span>{{ inventory.vault }}%</span></div>
+      <div class="level is-mobile mb-0"><span class="is-size-7 text-muted">Cartes possédées</span><span>{{ owned }}</span></div>
+      {% else %}
+      <div class="empty-state is-size-7">Aucun inventaire lu. Ouvre le profil dans le jeu.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="column is-8">
+    <div class="metric">
+      <p class="metric-label mb-3">Wildcards</p>
+      {% if inventory %}
+      <div class="columns is-mobile is-multiline has-text-centered">
+        <div class="column"><p class="is-size-7 text-muted mb-1">Commune</p><p class="is-size-4">{{ inventory.wc_common }}</p></div>
+        <div class="column"><p class="is-size-7 text-muted mb-1">Peu commune</p><p class="is-size-4">{{ inventory.wc_uncommon }}</p></div>
+        <div class="column"><p class="is-size-7 text-muted mb-1">Rare</p><p class="is-size-4">{{ inventory.wc_rare }}</p></div>
+        <div class="column"><p class="is-size-7 text-muted mb-1">Mythique</p><p class="is-size-4">{{ inventory.wc_mythic }}</p></div>
+      </div>
+      <p class="is-size-7 text-muted mt-2">Piste de wildcards : {{ inventory.wc_track }}</p>
+      {% else %}
+      <div class="empty-state is-size-7">Rien à afficher.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% endblock %}

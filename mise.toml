@@ -1,0 +1,45 @@
+min_version = "2026.1.0"
+
+[tools]
+python = "3.14"
+uv = "latest"
+
+[env]
+UV_PROJECT_ENVIRONMENT = "{{config_root}}/.venv"
+DJANGO_SETTINGS_MODULE = "config.settings"
+
+[tasks.install]
+description = "Installer les dependances"
+run = "uv sync --all-groups"
+
+[tasks.dev]
+description = "Serveur + import automatique sur changement du log"
+run = "bash scripts/dev.sh"
+
+[tasks.watch]
+description = "Surveille Player.log et importe a chaque changement"
+run = "uv run python manage.py watch_log"
+
+[tasks.sync]
+description = "Lit l'inventaire, la collection et les decks dans le log"
+run = "uv run python manage.py sync_account"
+
+[tasks.resolve]
+description = "Resout les noms et images de cartes via Scryfall"
+run = "uv run python manage.py resolve_cards"
+
+[tasks.migrate]
+description = "Appliquer les migrations"
+run = "uv run python manage.py migrate"
+
+[tasks.import]
+description = "Importer les combats depuis Player.log"
+run = "uv run python manage.py import_log"
+
+[tasks.shell]
+description = "Shell Django"
+run = "uv run python manage.py shell"
+
+[tasks.lint]
+description = "Ruff"
+run = "uv run ruff check ."

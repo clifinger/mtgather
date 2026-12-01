@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}MTG Gather · partie{% endblock %}
+{% block content %}
+
+<div class="level mb-4">
+  <div class="level-left">
+    <div>
+      <p class="is-size-7 is-uppercase text-muted">Partie</p>
+      <h1 class="title is-4 has-text-white mb-0">{{ match.match_id|slice:":8" }}</h1>
+    </div>
+  </div>
+  <div class="level-right">
+    {% if match.is_win %}<span class="tag is-success is-medium">Victoire</span>
+    {% else %}<span class="tag is-danger is-medium">Défaite</span>{% endif %}
+    {% if match.concedes %}<span class="tag is-dark is-medium ml-2">{% if match.is_win %}abandon adverse{% else %}abandon{% endif %}</span>{% endif %}
+  </div>
+</div>
+
+<div class="metric mb-5">
+  <div class="level mb-3">
+    <div class="level-left"><p class="metric-label mb-0">Déroulé tour par tour</p></div>
+    <div class="level-right">
+      {% if opponent_colors %}
+      <span class="is-size-7 text-muted mr-2">couleurs adverses</span>
+      {% for c in opponent_colors %}<span class="tag is-dark is-small mr-1">{{ c }}</span>{% endfor %}
+      {% endif %}
+    </div>
+  </div>
+
+  {% if timeline %}
+    {% for block in timeline %}
+      <div class="tl-turn">Tour {{ block.turn }}</div>
+      {% for e in block.items %}
+      <div class="tl-row {% if e.mine %}is-mine{% else %}is-theirs{% endif %}">
+        <span class="tl-who">{% if e.mine %}Toi{% else %}Adversaire{% endif %}</span>
+        <span class="tl-kind">{{ e.get_kind_display }}{% if e.amount %} {{ e.amount }}{% endif %}</span>
+        <span class="tl-card">
+          {% if not e.card %}{% if e.kind == "concede" %}fin de partie{% else %}capacité{% endif %}
+          {% elif e.card.image_url %}<span class="card-ref{% if e.dead %} is-dead{% endif %}" data-img="{{ e.card.image_url }}" tabindex="0">{{ e.card.name|default:"carte" }}</span>{% else %}{{ e.card.name|default:"carte" }}{% if not e.card.name %} #{{ e.card.arena_id }}{% endif %}{% endif %}
+        </span>
+        <span class="tl-target">
+          {% if e.target %}→ {% if e.target.image_url %}<span class="card-ref{% if e.target_dead %} is-dead{% endif %}" data-img="{{ e.target.image_url }}" tabindex="0">{{ e.target.name|default:"carte" }}</span>{% else %}{{ e.target.name|default:"carte" }}{% if not e.target.name %} #{{ e.target.arena_id }}{% endif %}{% endif %}
+          {% elif e.target_seat is not None %}→ <span class="card-ref{% if e.enemy_dead %} is-dead{% endif %}" tabindex="0">{% if e.target_seat == 0 %}toi{% else %}adversaire{% endif %}</span>
+          {% endif %}
+        </span>
+      </div>
+      {% endfor %}
+    {% endfor %}
+  {% else %}
+    <div class="empty-state is-size-7">Aucun déroulé pour cette partie.</div>
+  {% endif %}
+</div>
+
+<div class="columns is-variable is-4">
+  <div class="column is-6">
+    <div class="metric">
+      <p class="metric-label">Résumé</p>
+      <table class="table is-fullwidth is-clean mt-3">
+        <tbody>
+          <tr><td class="text-muted">Tours</td><td class="has-text-right">{{ match.turns }}</td></tr>
+          <tr><td class="text-muted">Vie finale</td><td class="has-text-right">{{ match.life_for }} / {{ match.life_against }}</td></tr>
+          <tr><td class="text-muted">Marge</td><td class="has-text-right">{% if match.margin > 0 %}+{% endif %}{{ match.margin }}</td></tr>
+          <tr><td class="text-muted">Manches</td><td class="has-text-right">{{ match.games }}</td></tr>
+          <tr><td class="text-muted">Abandons</td><td class="has-text-right">{{ match.concedes }}</td></tr>
+          <tr><td class="text-muted">Source</td><td class="has-text-right">{{ match.source }}</td></tr>
+          <tr><td class="text-muted">Importée le</td><td class="has-text-right">{{ match.played_at|date:"d/m/Y H:i" }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="column is-6">
+    <div class="metric">
+      <p class="metric-label mb-3">Annoter la partie</p>
+      <form method="post" action="{% url 'mtgather:set_deck' match.pk %}">
+        {% csrf_token %}
+        <label class="label is-small text-muted" for="deck">Deck utilisé</label>
+        <div class="select is-fullwidth is-dark mb-4">
+          <select id="deck" name="deck">
+            <option value="">—</option>
+            {% for d in match.deck.all %}{% endfor %}
+            {% for d in decks %}
+            <option value="{{ d.pk }}" {% if match.deck_id == d.pk %}selected{% endif %}>{{ d.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <label class="label is-small text-muted" for="note">Note</label>
+        <textarea class="textarea is-dark mb-4" id="note" name="note" rows="3" placeholder="Mulligan raté, deux terrains gardés, perdu au tour 9...">{{ match.note }}</textarea>
+        <button class="button is-primary" type="submit">Enregistrer</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="columns is-variable is-4 mt-5">
+  <div class="column is-6">
+    <div class="metric">
+      <p class="metric-label mb-3">Tes cartes vues</p>
+      {% if mine %}
+      <div class="table-container">
+        <table class="table is-fullwidth is-clean">
+          <tbody>
+            {% for mc in mine %}
+            <tr>
+              <td>{% if mc.card.image_url %}<span class="card-ref" data-img="{{ mc.card.image_url }}" tabindex="0">{{ mc.card.name }}</span>{% else %}{{ mc.card.name|default:mc.card.arena_id }}{% endif %}</td>
+              <td class="has-text-right text-muted is-size-7">{{ mc.card.rarity }}</td>
+              <td class="has-text-right" style="width:4rem">x{{ mc.count }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state is-size-7">Cartes non extraites pour cette partie.</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="column is-6">
+    <div class="metric">
+      <p class="metric-label mb-3">Cartes adverses vues</p>
+      {% if theirs %}
+      <div class="table-container">
+        <table class="table is-fullwidth is-clean">
+          <tbody>
+            {% for mc in theirs %}
+            <tr>
+              <td>{% if mc.card.image_url %}<span class="card-ref" data-img="{{ mc.card.image_url }}" tabindex="0">{{ mc.card.name }}</span>{% else %}{{ mc.card.name|default:mc.card.arena_id }}{% endif %}</td>
+              <td class="has-text-right text-muted is-size-7">{{ mc.card.rarity }}</td>
+              <td class="has-text-right" style="width:4rem">x{{ mc.count }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state is-size-7">Aucune carte adverse révélée.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<p class="mt-5"><a class="is-size-7" href="{% url 'mtgather:list' %}">← retour aux parties</a></p>
+
+{% endblock %}

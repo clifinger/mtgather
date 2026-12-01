@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}MTG Gather · parties{% endblock %}
+{% block content %}
+
+<div class="level mb-4">
+  <div class="level-left">
+    <h1 class="title is-4 has-text-white mb-0">Parties</h1>
+  </div>
+  <div class="level-right">
+    <span class="tag is-dark">{{ stats.total }} résultats · {{ stats.win_rate }}% de victoires</span>
+  </div>
+</div>
+
+<form method="get" class="box has-background-transparent mb-5" style="border:1px solid var(--bulma-border)">
+  <div class="columns is-variable is-4 is-vcentered">
+    <div class="column is-3">
+      <label class="label is-small text-muted" for="result">Résultat</label>
+      <div class="select is-fullwidth is-dark">
+        <select id="result" name="result">
+          <option value="">Tous</option>
+          <option value="win" {% if current_result == 'win' %}selected{% endif %}>Victoires</option>
+          <option value="loss" {% if current_result == 'loss' %}selected{% endif %}>Défaites</option>
+        </select>
+      </div>
+    </div>
+    <div class="column is-4">
+      <label class="label is-small text-muted" for="deck">Deck</label>
+      <div class="select is-fullwidth is-dark">
+        <select id="deck" name="deck">
+          <option value="">Tous</option>
+          {% for d in decks %}
+          <option value="{{ d.pk }}" {% if current_deck == d.pk|stringformat:'s' %}selected{% endif %}>{{ d.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="column is-2">
+      <button class="button is-primary is-fullwidth" type="submit">Filtrer</button>
+    </div>
+  </div>
+</form>
+
+{% if matches %}
+<div class="table-container">
+      <table class="table is-fullwidth is-clean">
+  <thead>
+    <tr>
+      <th>Résultat</th>
+      <th>Deck</th>
+      <th class="has-text-centered">Tours</th>
+      <th class="has-text-centered">Vie finale</th>
+      <th class="has-text-centered">Manches</th>
+      <th class="has-text-centered">Abandons</th>
+      <th>Canal</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for m in matches %}
+    <tr>
+      <td>
+        {% if m.is_win %}<span class="tag is-success is-light">Victoire</span>
+        {% else %}<span class="tag is-danger is-light">Défaite</span>{% endif %}
+      </td>
+      <td>{{ m.deck.name|default:"—" }}</td>
+      <td class="has-text-centered">{{ m.turns }}</td>
+      <td class="has-text-centered text-muted">{{ m.life_for }} / {{ m.life_against }}</td>
+      <td class="has-text-centered">{{ m.games }}</td>
+      <td class="has-text-centered">{{ m.concedes }}</td>
+      <td><span class="tag is-dark is-small">{{ m.source }}</span></td>
+      <td class="has-text-right"><a class="is-size-7" href="{% url 'mtgather:detail' m.pk %}">ouvrir</a></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty-state">Aucune partie ne correspond à ce filtre.</div>
+{% endif %}
+
+{% endblock %}

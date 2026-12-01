@@ -1,0 +1,50 @@
+$bg:        #0b0e14;
+$surface:   #121722;
+$surface-2: #1a2130;
+$surface-3: #222c3d;
+$line:      #2a3548;
+$ink:       #e9eef7;
+$ink-weak:  #9aa7bd;
+$violet:    #7b61ff;
+$violet-lt: #a48cff;
+$ember:     #ff8a3d;
+$mint:      #2fd98b;
+$rose:      #ff5470;
+$gold:      #ffc857;
+
+@use "bulma/sass" with (
+  $family-primary:   'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif',
+  $family-secondary: 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif',
+  $family-monospace: '"JetBrains Mono", "SFMono-Regular", Consolas, monospace',
+
+  $primary:  $violet,
+  $link:     $violet-lt,
+  $info:     #4cc9f0,
+  $success:  $mint,
+  $warning:  $gold,
+  $danger:   $rose,
+
+  $background:      $bg,
+  $scheme-main:     $surface,
+  $scheme-main-bis: $surface-2,
+  $scheme-main-ter: $surface-3,
+  $scheme-invert:   $ink,
+
+  $text:        $ink,
+  $text-strong: #ffffff,
+  $text-weak:   $ink-weak,
+  $border:      $line,
+  $border-weak: $surface-3,
+
+  $custom-colors: (
+    "ember": ($ember, #1a0f04),
+    "mint":  ($mint, #04180f),
+    "rose":  ($rose, #1a0409),
+    "gold":  ($gold, #1a1404),
+  ),
+
+  $radius-small:  0.35rem,
+  $radius:        0.6rem,
+  $radius-medium: 0.85rem,
+  $radius-large:  1.1rem
+);

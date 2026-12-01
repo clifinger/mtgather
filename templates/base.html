@@ -1,0 +1,45 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}MTG Gather{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'dist/theme.css' %}">
+  <link rel="stylesheet" href="{% static 'css/dark.css' %}">
+</head>
+<body>
+<nav class="navbar is-dark-glass" role="navigation" aria-label="navigation principale">
+  <div class="container">
+    <div class="navbar-brand">
+      <a class="navbar-item has-text-weight-bold" href="{% url 'mtgather:dashboard' %}">
+        <span class="brand-dot mr-3"></span> MTG Gather
+      </a>
+    </div>
+    <div class="navbar-menu is-active">
+      <div class="navbar-start">
+        <a class="navbar-item {% if nav == 'dashboard' %}has-text-white{% endif %}" href="{% url 'mtgather:dashboard' %}">Tableau de bord</a>
+        <a class="navbar-item {% if nav == 'matches' %}has-text-white{% endif %}" href="{% url 'mtgather:list' %}">Parties</a>
+      </div>
+      <div class="navbar-end">
+        <div class="navbar-item">
+          <span class="tag is-dark is-medium">ockonor</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<main class="container py-5">
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="footer has-background-transparent py-5">
+  <div class="container has-text-centered is-size-7 text-muted">
+    MTG Gather · données lues localement dans Player.log · rien n'est envoyé en ligne
+  </div>
+</footer>
+<div id="card-preview" aria-hidden="true"><img alt=""></div>
+<script src="{% static 'js/card-preview.js' %}" defer></script>
+</body>
+</html>

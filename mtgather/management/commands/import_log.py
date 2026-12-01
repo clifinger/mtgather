@@ -1,0 +1,415 @@
+import hashlib
+import json
+import os
+import re
+
+from django.core.management.base import BaseCommand
+
+from mtgather.models import Card, Match, MatchCard, MatchEvent
+
+LOG_CANDIDATES = [
+    "~/.local/share/mtga-standalone/pfx/drive_c/users/julien/AppData/LocalLow/"
+    "Wizards Of The Coast/MTGA/Player.log",
+    "~/.local/share/Steam/steamapps/compatdata/2141910/pfx/drive_c/users/steamuser/"
+    "AppData/LocalLow/Wizards Of The Coast/MTGA/Player.log",
+]
+
+STATE = os.path.expanduser("~/.local/share/mtga-launch/tracker.json")
+
+
+PAYLOAD = re.compile(r'"(gameStateMessage|finalMatchResult)"\s*:\s*\{')
+
+
+def payloads(raw):
+    for m in PAYLOAD.finditer(raw):
+        brace = raw.index("{", m.end() - 1)
+        depth = 0
+        for j in range(brace, len(raw)):
+            if raw[j] == "{":
+                depth += 1
+            elif raw[j] == "}":
+                depth -= 1
+                if depth == 0:
+                    yield m.start(), m.group(1), raw[brace : j + 1]
+                    break
+
+
+def players_before(raw, offset):
+    idx = raw.rfind('"players":', 0, offset)
+    if idx < 0:
+        return []
+    start = raw.index("[", idx)
+    depth = 0
+    for j in range(start, len(raw)):
+        if raw[j] == "[":
+            depth += 1
+        elif raw[j] == "]":
+            depth -= 1
+            if depth == 0:
+                try:
+                    return json.loads(raw[start : j + 1])
+                except Exception:
+                    return []
+    return []
+
+
+def detect_team(raw):
+    client = re.search(r'"clientId"\s*:\s*"([^"]+)"', raw)
+    if not client:
+        return None
+    for hit in re.finditer(r'"userId"\s*:\s*"%s"' % re.escape(client.group(1)), raw):
+        window = raw[hit.end(): hit.end() + 400]
+        seat = re.search(r'"systemSeatId"\s*:\s*(\d+)', window)
+        team = re.search(r'"teamId"\s*:\s*(\d+)', window)
+        if seat:
+            value = int(seat.group(1))
+        elif team:
+            value = int(team.group(1))
+        else:
+            continue
+        if value in (1, 2):
+            return value
+    return None
+
+
+class Command(BaseCommand):
+    help = "Importe les combats, les cartes vues et la timeline depuis Player.log"
+
+    def add_arguments(self, parser):
+        parser.add_argument("--log", default=None)
+        parser.add_argument("--team", type=int, default=None)
+        parser.add_argument("--rebuild", action="store_true")
+
+    def handle(self, *args, **options):
+        team = options["team"]
+
+        path = os.path.expanduser(options["log"]) if options["log"] else None
+        if path is None:
+            for candidate in LOG_CANDIDATES:
+                candidate = os.path.expanduser(candidate)
+                if os.path.exists(candidate) and os.path.getsize(candidate) > 20000:
+                    path = candidate
+                    break
+        if not path:
+            self.stderr.write("aucun log exploitable")
+            return
+
+        raw = open(path, encoding="utf-8", errors="replace").read()
+        source = "mtga" if "mtga-standalone" in path else "archive"
+
+        detected = detect_team(raw)
+        if detected:
+            if team is not None and team != detected:
+                self.stdout.write(
+                    "avertissement: --team %d ignore, le log indique l'equipe %d"
+                    % (team, detected)
+                )
+            team = detected
+            self.stdout.write("place detectee: equipe %d" % team)
+        if team is None and os.path.exists(STATE):
+            try:
+                team = json.load(open(STATE)).get("mon_equipe")
+            except Exception:
+                team = None
+        team = team or 1
+
+        objects = {}
+        events = []
+        mine_counter = {}
+        theirs_counter = {}
+        turn = 0
+        created = 0
+        seen_keys = set()
+        seen_msgs = set()
+        zones = {}
+        controllers = {}
+        names = {}
+        resolution = {}
+        segment_start = 0
+
+        for offset, kind, blob in payloads(raw):
+            try:
+                data = json.loads(blob)
+            except Exception:
+                continue
+
+            if kind == "gameStateMessage":
+                digest = hashlib.md5(blob.encode("utf-8", "ignore")).hexdigest()
+                if digest in seen_msgs:
+                    continue
+                seen_msgs.add(digest)
+                for obj in data.get("gameObjects") or []:
+                    iid, grp = obj.get("instanceId"), obj.get("grpId")
+                    if iid and grp:
+                        objects[iid] = grp
+                    if iid and obj.get("controllerSeatId"):
+                        controllers[iid] = obj["controllerSeatId"]
+                    if obj.get("overlayGrpId") and grp:
+                        names.setdefault(("token", grp), True)
+                    if isinstance(obj.get("name"), str) and obj["name"]:
+                        if iid:
+                            names[iid] = obj["name"]
+                        if grp:
+                            names.setdefault(("grp", grp), obj["name"])
+                    if obj.get("type") == "GameObjectType_Card" and grp:
+                        bucket = mine_counter if obj.get("ownerSeatId") == team else theirs_counter
+                        bucket.setdefault(grp, set()).add(iid)
+                info = data.get("turnInfo") or {}
+                if info.get("turnNumber"):
+                    turn = info["turnNumber"]
+                else:
+                    for player in data.get("players") or []:
+                        if player.get("turnNumber"):
+                            turn = player["turnNumber"]
+                            break
+                for ann in data.get("annotations") or []:
+                    atypes = ann.get("type") or []
+                    details = {}
+                    for d in ann.get("details") or []:
+                        values = d.get("valueInt32") or []
+                        if values:
+                            details[d.get("key")] = values[0]
+                            continue
+                        strings = d.get("valueString") or []
+                        if strings:
+                            details[d.get("key")] = strings[0]
+                    source = ann.get("affectorId") or 0
+                    affected = ann.get("affectedIds") or []
+                    owner = controllers.get(source) or 0
+                    if "AnnotationType_ResolutionStart" in atypes:
+                        spell_grp = details.get("grpid")
+                        index = None
+                        for position in range(len(events) - 1, -1, -1):
+                            if events[position]["kind"] == "spell" and events[position]["grp"] == spell_grp:
+                                index = position
+                                break
+                        resolution = {
+                            "grp": spell_grp,
+                            "instance": ann.get("affectorId"),
+                            "index": index,
+                        }
+                        continue
+                    if "AnnotationType_ResolutionComplete" in atypes:
+                        resolution = {}
+                        continue
+                    if "AnnotationType_DamageDealt" in atypes and details.get("damage"):
+                        for victim in affected or [None]:
+                            key = ("damage", ann.get("id"), victim)
+                            if key in seen_keys:
+                                continue
+                            seen_keys.add(key)
+                            events.append(
+                                {
+                                    "turn": turn,
+                                    "seat": owner,
+                                    "mine": owner == team,
+                                    "kind": "damage",
+                                    "grp": objects.get(source),
+                                    "target": objects.get(victim),
+                                    "target_seat": (None if victim in objects else (0 if victim == team else victim)),
+                                    "amount": details.get("damage"),
+                                    "order": len(events),
+                                }
+                            )
+                    dies = details.get("category") in ("Destroy", "SBA_Damage", "Sacrifice")
+                    if "AnnotationType_ZoneTransfer" in atypes and dies and affected:
+                        key = ("death", ann.get("id"))
+                        if key in seen_keys:
+                            continue
+                        seen_keys.add(key)
+                        dead = affected[0]
+                        attribue = any(
+                            ev["kind"] == "damage"
+                            and ev["target"] == objects.get(dead)
+                            and ev["turn"] == turn
+                            for ev in events[-12:]
+                        )
+                        if (
+                            resolution.get("index") is not None
+                            and dead != resolution.get("instance")
+                            and not events[resolution["index"]].get("target")
+                        ):
+                            events[resolution["index"]]["target"] = objects.get(dead)
+                            attribue = True
+                        holder = controllers.get(dead) or 0
+                        events.append(
+                            {
+                                "turn": turn,
+                                "seat": holder,
+                                "mine": holder == team,
+                                "kind": "death",
+                                "grp": objects.get(dead),
+                                "target": None,
+                                "target_seat": None,
+                                "amount": None,
+                                "implicit": attribue,
+                                "order": len(events),
+                            }
+                        )
+
+                for obj in data.get("gameObjects") or []:
+                    if obj.get("type") != "GameObjectType_Card":
+                        continue
+                    iid, zone = obj.get("instanceId"), obj.get("zoneId")
+                    if iid is None or zone is None:
+                        continue
+                    previous = zones.get(iid)
+                    zones[iid] = zone
+                    if zone == previous:
+                        continue
+                    card_types = obj.get("cardTypes") or []
+                    if zone == 27 and previous != 27:
+                        if "CardType_Instant" in card_types or "CardType_Sorcery" in card_types:
+                            mapped = "spell"
+                        else:
+                            continue
+                    elif zone == 28 and previous != 28:
+                        if "CardType_Land" in card_types:
+                            mapped = "land"
+                        elif "CardType_Creature" in card_types:
+                            mapped = "creature"
+                        else:
+                            mapped = "permanent"
+                    else:
+                        continue
+                    key = (mapped, iid)
+                    if key in seen_keys:
+                        continue
+                    seen_keys.add(key)
+                    events.append(
+                        {
+                            "turn": turn,
+                            "seat": obj.get("controllerSeatId") or obj.get("ownerSeatId") or 0,
+                            "mine": (obj.get("controllerSeatId") or obj.get("ownerSeatId")) == team,
+                            "kind": mapped,
+                            "grp": obj.get("grpId"),
+                            "order": len(events),
+                        }
+                    )
+                continue
+
+            fmr = data.get("finalMatchResult", data)
+            results = fmr.get("resultList") or []
+            match_res = next((r for r in results if r.get("scope") == "MatchScope_Match"), {})
+            game_res = [r for r in results if r.get("scope") == "MatchScope_Game"]
+            mid = (fmr.get("matchId") or "").strip()
+            if not mid:
+                continue
+
+            players = players_before(raw, offset)
+            mine = next((p for p in players if p.get("teamId") == team), {"lifeTotal": 0})
+            theirs = next((p for p in players if p.get("teamId") != team), {"lifeTotal": 0})
+
+            segment = events[segment_start:]
+            segment_start = len(events)
+            tour_max = max([ev["turn"] for ev in segment] or [0])
+            tour_joueurs = max([p.get("turnNumber") or 0 for p in players] or [0])
+            tours = max(tour_max, tour_joueurs)
+
+            if any(r.get("reason") == "ResultReason_Concede" for r in game_res):
+                perdant = 3 - team if team in (1, 2) else 0
+                events.append(
+                    {
+                        "turn": tours,
+                        "seat": perdant,
+                        "mine": perdant == team,
+                        "kind": "concede",
+                        "grp": None,
+                        "target": None,
+                        "target_seat": None,
+                        "amount": None,
+                        "order": len(events),
+                    }
+                )
+                segment = events[segment_start:]
+                segment_start = len(events)
+
+            match, made = Match.objects.get_or_create(
+                match_id=mid,
+                defaults={
+                    "result": Match.WIN if match_res.get("winningTeamId") == team else Match.LOSS,
+                    "turns": tours,
+                    "life_for": max(mine.get("lifeTotal") or 0, -1),
+                    "life_against": max(theirs.get("lifeTotal") or 0, -1),
+                    "games": len(game_res) or 1,
+                    "concedes": sum(
+                        1 for r in game_res if r.get("reason") == "ResultReason_Concede"
+                    ),
+                    "source": source,
+                },
+            )
+            if made:
+                created += 1
+            else:
+                updated = []
+                fields = {
+                    "result": Match.WIN if match_res.get("winningTeamId") == team else Match.LOSS,
+                    "turns": tours,
+                    "life_for": max(mine.get("lifeTotal") or 0, -1),
+                    "life_against": max(theirs.get("lifeTotal") or 0, -1),
+                    "games": len(game_res) or 1,
+                }
+                for name, value in fields.items():
+                    if getattr(match, name) != value:
+                        setattr(match, name, value)
+                        updated.append(name)
+                if updated:
+                    match.save(update_fields=updated)
+                    self.stdout.write("corrige: %s" % ", ".join(updated))
+
+            if options["rebuild"] or made:
+                match.cards.all().delete()
+                match.events.all().delete()
+                for grp, instances in mine_counter.items():
+                    card, _ = Card.objects.get_or_create(arena_id=grp)
+                    MatchCard.objects.create(
+                        match=match, card=card, count=min(len(instances), 40), mine=True
+                    )
+                for grp, instances in theirs_counter.items():
+                    card, _ = Card.objects.get_or_create(arena_id=grp)
+                    MatchCard.objects.create(
+                        match=match, card=card, count=min(len(instances), 40), mine=False
+                    )
+                bulk = []
+                for ev in events:
+                    card = None
+                    if ev["grp"]:
+                        card, created_card = Card.objects.get_or_create(arena_id=ev["grp"])
+                        label = names.get(("grp", ev["grp"]))
+                        if not card.name and label:
+                            card.name = label
+                            card.save(update_fields=["name"])
+                        elif not card.name and names.get(("token", ev["grp"])):
+                            card.name = "Jeton"
+                            card.save(update_fields=["name"])
+                    target_card = None
+                    if ev.get("target"):
+                        target_card, made_target = Card.objects.get_or_create(arena_id=ev["target"])
+                        label = names.get(("grp", ev["target"]))
+                        if label and not target_card.name:
+                            target_card.name = label
+                            target_card.save(update_fields=["name"])
+                    bulk.append(
+                        MatchEvent(
+                            match=match,
+                            turn=ev["turn"],
+                            seat=ev["seat"],
+                            mine=ev["mine"],
+                            kind=ev["kind"],
+                            card=card,
+                            order=ev["order"],
+                            target=target_card,
+                            target_seat=ev.get("target_seat"),
+                            amount=ev.get("amount"),
+                            implicit=ev.get("implicit", False),
+                        )
+                    )
+                MatchEvent.objects.bulk_create(bulk, batch_size=500)
+
+            objects, events, mine_counter, theirs_counter, turn = {}, [], {}, {}, 0
+            zones, controllers, names, resolution = {}, {}, {}, {}
+            seen_keys = set()
+            seen_msgs = set()
+        seen_msgs = set()
+
+        self.stdout.write("combats crees: %d | log: %s" % (created, path))
