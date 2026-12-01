@@ -157,4 +157,4 @@ def match_toggle_result(request, pk):
     match = get_object_or_404(Match, pk=pk)
     match.result = Match.LOSS if match.result == Match.WIN else Match.WIN
     match.save(update_fields=["result"])
-    return redirect("match_detail", pk=pk)
+    return redirect("mtgather:detail", pk=match.pk)
