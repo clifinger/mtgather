@@ -63,20 +63,17 @@ class Command(BaseCommand):
             return target
 
         last = None
-        last_import = 0.0
         while True:
             current = signature()
             if current and current != last:
-                last = current
-                if options["once"]:
-                    last = current
                 time.sleep(options["settle"])
-                settled = signature()
-                if settled != current:
-                    last = settled
+                if signature() != current:
+                    last = signature()
+                    if options["once"]:
+                        return
+                    time.sleep(options["poll"])
                     continue
-                if time.time() - last_import < options["settle"]:
-                    continue
+                last = current
                 saved = archive()
                 if saved:
                     self.stdout.write("archive: %s" % os.path.basename(saved))
@@ -84,10 +81,9 @@ class Command(BaseCommand):
                     call_command("import_log", log=path, team=options["team"], verbosity=0)
                     call_command("resolve_cards", limit=40, verbosity=0)
                     call_command("sync_account", log=path, verbosity=0)
-                    last_import = time.time()
                     self.stdout.write("import: %s" % time.strftime("%H:%M:%S"))
                 except Exception as exc:
                     self.stderr.write("echec import: %s" % exc)
-            if options["once"]:
-                return
+                if options["once"]:
+                    return
             time.sleep(options["poll"])
