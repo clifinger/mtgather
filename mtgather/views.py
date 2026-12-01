@@ -150,3 +150,11 @@ def set_deck(request, pk):
     match.note = request.POST.get("note", "").strip()
     match.save(update_fields=["deck", "note"])
     return redirect("mtgather:detail", pk=match.pk)
+
+
+@require_POST
+def match_toggle_result(request, pk):
+    match = get_object_or_404(Match, pk=pk)
+    match.result = Match.LOSS if match.result == Match.WIN else Match.WIN
+    match.save(update_fields=["result"])
+    return redirect("match_detail", pk=pk)

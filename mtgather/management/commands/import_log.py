@@ -3,6 +3,7 @@ import json
 import os
 import re
 
+from django.core.management import call_command
 from django.core.management.base import BaseCommand
 
 from mtgather.models import Card, Match, MatchCard, MatchEvent
@@ -72,6 +73,47 @@ def detect_team(raw):
     return None
 
 
+def seat_by_match(raw):
+    screen = re.search(r'"screenName"\s*:\s*"([^"]+)"', raw)
+    client = re.search(r'"clientId"\s*:\s*"([^"]+)"', raw)
+    identity = None
+    if screen:
+        identity = ("playerName", screen.group(1))
+    elif client:
+        identity = ("userId", client.group(1))
+
+    seats = {}
+    for hit in re.finditer(r'"reservedPlayers"\s*:\s*\[', raw):
+        cursor = hit.end() - 1
+        depth = 0
+        for index in range(cursor, len(raw)):
+            char = raw[index]
+            if char == "[":
+                depth += 1
+            elif char == "]":
+                depth -= 1
+                if depth == 0:
+                    try:
+                        players = json.loads(raw[cursor : index + 1])
+                    except ValueError:
+                        players = []
+                    break
+        else:
+            continue
+        tail = raw[index : index + 400]
+        match = re.search(r'"matchId"\s*:\s*"([0-9a-f-]{36})"', tail)
+        if not match or not identity:
+            continue
+        for player in players:
+            if player.get(identity[0]) != identity[1]:
+                continue
+            seat = player.get("systemSeatId") or player.get("teamId")
+            if seat in (1, 2):
+                seats[match.group(1)] = seat
+            break
+    return seats
+
+
 class Command(BaseCommand):
     help = "Importe les combats, les cartes vues et la timeline depuis Player.log"
 
@@ -115,8 +157,7 @@ class Command(BaseCommand):
 
         objects = {}
         events = []
-        mine_counter = {}
-        theirs_counter = {}
+        seen_cards = {}
         turn = 0
         created = 0
         seen_keys = set()
@@ -126,6 +167,7 @@ class Command(BaseCommand):
         names = {}
         resolution = {}
         segment_start = 0
+        seats = seat_by_match(raw)
 
         for offset, kind, blob in payloads(raw):
             try:
@@ -152,8 +194,8 @@ class Command(BaseCommand):
                         if grp:
                             names.setdefault(("grp", grp), obj["name"])
                     if obj.get("type") == "GameObjectType_Card" and grp:
-                        bucket = mine_counter if obj.get("ownerSeatId") == team else theirs_counter
-                        bucket.setdefault(grp, set()).add(iid)
+                        seat = obj.get("ownerSeatId") or obj.get("controllerSeatId") or 0
+                        seen_cards.setdefault(seat, {}).setdefault(grp, set()).add(iid)
                 info = data.get("turnInfo") or {}
                 if info.get("turnNumber"):
                     turn = info["turnNumber"]
@@ -202,11 +244,10 @@ class Command(BaseCommand):
                                 {
                                     "turn": turn,
                                     "seat": owner,
-                                    "mine": owner == team,
                                     "kind": "damage",
                                     "grp": objects.get(source),
                                     "target": objects.get(victim),
-                                    "target_seat": (None if victim in objects else (0 if victim == team else victim)),
+                                    "victim": None if victim in objects else victim,
                                     "amount": details.get("damage"),
                                     "order": len(events),
                                 }
@@ -236,7 +277,6 @@ class Command(BaseCommand):
                             {
                                 "turn": turn,
                                 "seat": holder,
-                                "mine": holder == team,
                                 "kind": "death",
                                 "grp": objects.get(dead),
                                 "target": None,
@@ -280,7 +320,6 @@ class Command(BaseCommand):
                         {
                             "turn": turn,
                             "seat": obj.get("controllerSeatId") or obj.get("ownerSeatId") or 0,
-                            "mine": (obj.get("controllerSeatId") or obj.get("ownerSeatId")) == team,
                             "kind": mapped,
                             "grp": obj.get("grpId"),
                             "order": len(events),
@@ -297,8 +336,6 @@ class Command(BaseCommand):
                 continue
 
             players = players_before(raw, offset)
-            mine = next((p for p in players if p.get("teamId") == team), {"lifeTotal": 0})
-            theirs = next((p for p in players if p.get("teamId") != team), {"lifeTotal": 0})
 
             segment = events[segment_start:]
             segment_start = len(events)
@@ -306,13 +343,19 @@ class Command(BaseCommand):
             tour_joueurs = max([p.get("turnNumber") or 0 for p in players] or [0])
             tours = max(tour_max, tour_joueurs)
 
+            match_team = seats.get(mid) or team
+            self.stdout.write("partie %s: siege %d" % (mid[:8], match_team))
+            mine = next((p for p in players if p.get("teamId") == match_team), {"lifeTotal": 0})
+            theirs = next(
+                (p for p in players if p.get("teamId") != match_team), {"lifeTotal": 0}
+            )
+
             if any(r.get("reason") == "ResultReason_Concede" for r in game_res):
-                perdant = 3 - team if team in (1, 2) else 0
+                perdant = 3 - match_team if match_team in (1, 2) else 0
                 events.append(
                     {
                         "turn": tours,
                         "seat": perdant,
-                        "mine": perdant == team,
                         "kind": "concede",
                         "grp": None,
                         "target": None,
@@ -327,7 +370,9 @@ class Command(BaseCommand):
             match, made = Match.objects.get_or_create(
                 match_id=mid,
                 defaults={
-                    "result": Match.WIN if match_res.get("winningTeamId") == team else Match.LOSS,
+                    "result": (
+                        Match.WIN if match_res.get("winningTeamId") == match_team else Match.LOSS
+                    ),
                     "turns": tours,
                     "life_for": max(mine.get("lifeTotal") or 0, -1),
                     "life_against": max(theirs.get("lifeTotal") or 0, -1),
@@ -343,7 +388,9 @@ class Command(BaseCommand):
             else:
                 updated = []
                 fields = {
-                    "result": Match.WIN if match_res.get("winningTeamId") == team else Match.LOSS,
+                    "result": (
+                        Match.WIN if match_res.get("winningTeamId") == match_team else Match.LOSS
+                    ),
                     "turns": tours,
                     "life_for": max(mine.get("lifeTotal") or 0, -1),
                     "life_against": max(theirs.get("lifeTotal") or 0, -1),
@@ -360,16 +407,15 @@ class Command(BaseCommand):
             if options["rebuild"] or made:
                 match.cards.all().delete()
                 match.events.all().delete()
-                for grp, instances in mine_counter.items():
-                    card, _ = Card.objects.get_or_create(arena_id=grp)
-                    MatchCard.objects.create(
-                        match=match, card=card, count=min(len(instances), 40), mine=True
-                    )
-                for grp, instances in theirs_counter.items():
-                    card, _ = Card.objects.get_or_create(arena_id=grp)
-                    MatchCard.objects.create(
-                        match=match, card=card, count=min(len(instances), 40), mine=False
-                    )
+                for seat, cards in seen_cards.items():
+                    for grp, instances in cards.items():
+                        card, _ = Card.objects.get_or_create(arena_id=grp)
+                        MatchCard.objects.create(
+                            match=match,
+                            card=card,
+                            count=min(len(instances), 40),
+                            mine=seat == match_team,
+                        )
                 bulk = []
                 for ev in events:
                     card = None
@@ -389,27 +435,37 @@ class Command(BaseCommand):
                         if label and not target_card.name:
                             target_card.name = label
                             target_card.save(update_fields=["name"])
+                    victim = ev.get("victim")
+                    if victim is None:
+                        target_seat = None
+                    else:
+                        target_seat = 0 if victim == match_team else victim
                     bulk.append(
                         MatchEvent(
                             match=match,
                             turn=ev["turn"],
                             seat=ev["seat"],
-                            mine=ev["mine"],
+                            mine=ev["seat"] == match_team,
                             kind=ev["kind"],
                             card=card,
                             order=ev["order"],
                             target=target_card,
-                            target_seat=ev.get("target_seat"),
+                            target_seat=target_seat,
                             amount=ev.get("amount"),
                             implicit=ev.get("implicit", False),
                         )
                     )
                 MatchEvent.objects.bulk_create(bulk, batch_size=500)
 
-            objects, events, mine_counter, theirs_counter, turn = {}, [], {}, {}, 0
+            objects, events, seen_cards, turn = {}, [], {}, 0
             zones, controllers, names, resolution = {}, {}, {}, {}
             seen_keys = set()
             seen_msgs = set()
         seen_msgs = set()
+
+        try:
+            call_command("sync_decks", log=path, verbosity=0)
+        except Exception as exc:
+            self.stderr.write("decks non attribues: %s" % exc)
 
         self.stdout.write("combats crees: %d | log: %s" % (created, path))
