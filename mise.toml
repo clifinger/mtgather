@@ -20,6 +20,10 @@ run = "bash scripts/dev.sh"
 description = "Surveille Player.log et importe a chaque changement"
 run = "uv run python manage.py watch_log"
 
+[tasks.decks]
+description = "Lit les listes de decks et attribue le deck joue"
+run = "uv run python manage.py sync_decks"
+
 [tasks.sync]
 description = "Lit l'inventaire, la collection et les decks dans le log"
 run = "uv run python manage.py sync_account"

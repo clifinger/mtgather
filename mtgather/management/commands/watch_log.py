@@ -81,6 +81,7 @@ class Command(BaseCommand):
                     call_command("import_log", log=path, team=options["team"], verbosity=0)
                     call_command("resolve_cards", limit=40, verbosity=0)
                     call_command("sync_account", log=path, verbosity=0)
+                    call_command("sync_decks", log=path, verbosity=0)
                     self.stdout.write("import: %s" % time.strftime("%H:%M:%S"))
                 except Exception as exc:
                     self.stderr.write("echec import: %s" % exc)

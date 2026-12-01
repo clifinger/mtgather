@@ -30,6 +30,7 @@ Tâches séparées :
 | `mise run import` | import ponctuel des combats |
 | `mise run resolve` | complète noms et images de cartes via Scryfall |
 | `mise run sync` | lit inventaire, collection et decks |
+| `mise run decks` | relit les listes de decks et attribue le deck joué |
 
 ## Emplacement du log
 
@@ -97,16 +98,19 @@ quatre fois compte pour une.
 | `PlayerCards` (`PlayerInventory.GetPlayerCardsV3`) | nombre d'exemplaires par carte | ouverture de l'écran Collection |
 | `DeckGetDeckLists` | listes complètes des decks | ouverture de l'écran Decks |
 
-Les deux derniers ne sont écrits que lorsque les écrans correspondants sont ouverts dans le
-jeu : sans cela la collection reste vide et les decks se limitent aux résumés
-(`DeckSummaries`, sans les cartes).
+Les deux premiers ne sont écrits que lorsque les écrans correspondants sont ouverts dans le
+jeu : sans cela la collection reste vide. Les listes de decks (`DecksInternal`) sont
+présentes dès que l'écran Decks a été ouvert une fois ; le deck joué est ensuite identifié
+en comparant les cartes vues dans la partie aux listes, avec un seuil de 60 % de
+correspondance et au moins 3 cartes communes.
 
 ## Modèle de données
 
 | Modèle | Rôle |
 |---|---|
 | `Card` | carte Arena (`arena_id`), nom, type, couleurs, image Scryfall |
-| `Deck` | deck (nom, couleurs, archétype) |
+| `Deck` | deck (nom, identifiant Arena, couleurs, archétype) |
+| `DeckCard` | liste du deck : carte et quantité |
 | `Match` | partie : résultat, tours, vies, deck, source |
 | `MatchCard` | carte vue dans une partie, avec le camp et le nombre d'exemplaires |
 | `MatchEvent` | événement du déroulé : tour, camp, type, carte, cible, montant |

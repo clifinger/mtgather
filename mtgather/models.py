@@ -1,8 +1,21 @@
 from django.db import models
 
 
+class DeckCard(models.Model):
+    deck = models.ForeignKey("Deck", on_delete=models.CASCADE, related_name="cards")
+    card = models.ForeignKey("Card", on_delete=models.CASCADE, related_name="in_decks")
+    count = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ["-count"]
+
+    def __str__(self):
+        return "%s x%s" % (self.card, self.count)
+
+
 class Deck(models.Model):
     name = models.CharField(max_length=80, unique=True)
+    arena_id = models.CharField(max_length=40, blank=True)
     colors = models.CharField(max_length=8, blank=True)
     image_url = models.URLField(max_length=400, blank=True)
     archetype = models.CharField(max_length=60, blank=True)
