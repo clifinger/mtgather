@@ -81,7 +81,10 @@ class Command(BaseCommand):
         signature = hashlib.sha256(
             json.dumps(lists, sort_keys=True).encode("utf-8")
         ).hexdigest()
-        marker = os.path.expanduser("~/.local/share/mtgather/decks.sha")
+        data_dir = os.environ.get("MTGATHER_DATA") or os.path.expanduser(
+            "~/.local/share/mtgather"
+        )
+        marker = os.path.join(data_dir, "decks.sha")
         previous = ""
         if os.path.exists(marker):
             previous = open(marker, encoding="utf-8").read().strip()

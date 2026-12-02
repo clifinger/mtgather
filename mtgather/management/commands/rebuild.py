@@ -50,6 +50,13 @@ class Command(BaseCommand):
             except Exception as exc:
                 self.stderr.write("skipped %s: %s" % (os.path.basename(path), exc))
 
+        data_dir = os.environ.get("MTGATHER_DATA") or os.path.expanduser(
+            "~/.local/share/mtgather"
+        )
+        marker = os.path.join(data_dir, "decks.sha")
+        if os.path.exists(marker):
+            os.remove(marker)
+
         call_command("resolve_cards", limit=5000, verbosity=0)
         call_command("sync_account", verbosity=0)
         call_command("sync_decks", verbosity=0)
