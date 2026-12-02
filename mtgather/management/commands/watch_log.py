@@ -1,4 +1,5 @@
 import hashlib
+import json
 import os
 import shutil
 import time
@@ -64,6 +65,26 @@ class Command(BaseCommand):
             except OSError:
                 return None
             return target
+
+        state_file = os.path.join(ARCHIVE_DIR, "..", "state.json")
+        state = {}
+        try:
+            state = json.load(open(state_file, encoding="utf-8"))
+        except Exception:
+            state = {}
+
+        from mtgather.models import Match
+
+        previous = state.get("log")
+        changed_log = bool(previous) and previous != path
+        empty_db = not Match.objects.exists()
+        if changed_log or empty_db:
+            self.stdout.write(
+                "full rebuild (log changed: %s, empty db: %s)" % (changed_log, empty_db)
+            )
+            call_command("rebuild", log=path, verbosity=0)
+        os.makedirs(os.path.dirname(state_file), exist_ok=True)
+        json.dump({"log": path}, open(state_file, "w", encoding="utf-8"))
 
         last = None
         while True:

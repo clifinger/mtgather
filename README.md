@@ -93,6 +93,25 @@ docker compose down           # stop and remove the container
 Your data lives in `./data`: `db.sqlite3` plus a copy of every imported log. Rebuild the container
 as often as you want, the history stays put.
 
+### Changed your log, or reinstalled the game
+
+Point `MTGA_LOG_DIR` at the new folder and restart:
+
+```bash
+docker compose up -d
+```
+
+The watcher compares the path with the last one it used, stored in `data/state.json`. When it
+differs it runs a full rebuild: every log it can find, including the archived copies in `data/logs`,
+every match again, then every card name and image, the inventory and the deck lists. You can run
+the same thing by hand:
+
+```bash
+docker compose exec mtgather python manage.py rebuild
+```
+
+A fresh database rebuilds on first start, so there is no separate setup step.
+
 ## How it works
 
 Arena writes a Unity log with a nasty habit of repeating itself. Each game state message is a diff
