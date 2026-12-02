@@ -1,7 +1,7 @@
 [project]
 name = "mtgather"
 version = "0.1.0"
-description = "Suivi local des parties MTG Arena, lu depuis Player.log"
+description = "Local MTG Arena match tracker, reads Player.log"
 requires-python = ">=3.13"
 
 dependencies = [
@@ -9,6 +9,9 @@ dependencies = [
     "whitenoise>=6.7.0",
     "gunicorn>=23.0.0",
 ]
+
+[tool.uv]
+package = false
 
 [dependency-groups]
 dev = [

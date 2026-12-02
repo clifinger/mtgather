@@ -1,0 +1,66 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: lint, types, tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: install
+        run: uv sync --all-groups
+
+      - name: ruff
+        run: uv run ruff check mtgather tests config
+
+      - name: mypy
+        run: uv run mypy mtgather config
+
+      - name: tests
+        run: uv run pytest tests/unit tests/integration
+
+  e2e:
+    name: e2e against docker
+    runs-on: ubuntu-latest
+    needs: quality
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: start the stack
+        run: |
+          mkdir -p data
+          echo "MTGA_LOG_DIR=${{ github.workspace }}/data" > .env
+          docker compose up -d --build
+
+      - name: wait for the app
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8010/ >/dev/null; then echo "up after ${i}s"; exit 0; fi
+            sleep 1
+          done
+          docker compose logs --no-color | tail -50
+          exit 1
+
+      - name: e2e
+        run: uv run --group dev pytest tests/e2e -m e2e
+
+      - name: logs on failure
+        if: failure()
+        run: docker compose logs --no-color | tail -100

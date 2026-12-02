@@ -186,16 +186,34 @@ def decks(request):
 
 def deck_detail(request, pk):
     deck = get_object_or_404(Deck, pk=pk)
-    cards = list(deck.cards.select_related("card").order_by("card__name"))
-    owned = {card.card_id: card.count for card in OwnedCard.objects.all()}
+    owned_by_name: dict[str, int] = {}
+    for row in OwnedCard.objects.select_related("card"):
+        owned_by_name[row.card.name] = owned_by_name.get(row.card.name, 0) + row.count
+
+    grouped: dict[str, dict] = {}
+    for entry in deck.cards.select_related("card"):
+        card = entry.card
+        if not card.name:
+            continue
+        slot = grouped.setdefault(
+            card.name,
+            {"name": card.name, "count": 0, "card": card, "rarity": card.rarity, "best": 0},
+        )
+        slot["count"] += entry.count
+        if entry.count > slot["best"]:
+            slot["best"] = entry.count
+            slot["card"] = card
+            slot["rarity"] = card.rarity
+
     missing = {"common": 0, "uncommon": 0, "rare": 0, "mythic": 0}
     rows = []
-    for entry in cards:
-        have = owned.get(entry.card_id, 0)
-        need = max(entry.count - have, 0)
-        if need and entry.card.rarity in missing:
-            missing[entry.card.rarity] += need
-        rows.append({"entry": entry, "have": have, "need": need})
+    for slot in sorted(grouped.values(), key=lambda item: (-item["count"], item["name"])):
+        have = owned_by_name.get(slot["name"], 0)
+        need = max(slot["count"] - have, 0)
+        if need and slot["rarity"] in missing:
+            missing[slot["rarity"]] += need
+        rows.append({**slot, "have": have, "need": need})
+
     played = Match.objects.filter(deck=deck).exclude(result=Match.VOID)
     return render(
         request,
@@ -205,7 +223,7 @@ def deck_detail(request, pk):
             "rows": rows,
             "missing": missing,
             "total_missing": sum(missing.values()),
-            "collection_known": bool(owned),
+            "collection_known": bool(owned_by_name),
             "matches": played.count(),
             "wins": played.filter(result=Match.WIN).count(),
             "nav": "decks",

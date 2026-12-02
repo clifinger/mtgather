@@ -187,7 +187,7 @@ class Command(BaseCommand):
                         objects[iid] = grp
                     if iid and obj.get("controllerSeatId"):
                         controllers[iid] = obj["controllerSeatId"]
-                    if obj.get("overlayGrpId") and grp and isinstance(obj.get("name"), int):
+                    if obj.get("type") == "GameObjectType_Token" and grp and isinstance(obj.get("name"), int):
                         parts = []
                         power = (obj.get("power") or {}).get("value")
                         toughness = (obj.get("toughness") or {}).get("value")
@@ -201,7 +201,10 @@ class Command(BaseCommand):
                         if iid:
                             names[iid] = obj["name"]
                         if grp:
-                            names.setdefault(("grp", grp), obj["name"])
+                            if names.get(("grp", grp), "").endswith(" token"):
+                                names[("grp", grp)] = obj["name"]
+                            else:
+                                names.setdefault(("grp", grp), obj["name"])
                     if obj.get("type") == "GameObjectType_Card" and grp:
                         seat = obj.get("ownerSeatId") or obj.get("controllerSeatId") or 0
                         seen_cards.setdefault(seat, {}).setdefault(grp, set()).add(iid)

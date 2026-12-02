@@ -40,8 +40,8 @@ msgid "Deck"
 msgstr "Deck"
 
 #: templates/base.html:49
-msgid "MTG Gather reads Player.log locally and sends nothing online."
-msgstr "MTG Gather lit Player.log en local et n'envoie rien en ligne."
+msgid "MT Gather reads Player.log locally and sends nothing online."
+msgstr "MT Gather lit Player.log en local et n'envoie rien en ligne."
 
 #: templates/mtgather/dashboard.html:9
 msgid "Current season"

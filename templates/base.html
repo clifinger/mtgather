@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}MTG Gather{% endblock %}</title>
+  <title>{% block title %}MT Gather{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'dist/theme.css' %}">
   <link rel="stylesheet" href="{% static 'css/dark.css' %}">
 </head>
@@ -13,7 +13,7 @@
   <div class="container">
     <div class="navbar-brand">
       <a class="navbar-item has-text-weight-bold" href="{% url 'mtgather:dashboard' %}">
-        <span class="brand-dot mr-3"></span> MTG Gather
+        <span class="brand-dot mr-3"></span> MT Gather
       </a>
     </div>
     <div class="navbar-menu is-active">
@@ -46,7 +46,7 @@
 
 <footer class="footer has-background-transparent py-5">
   <div class="container has-text-centered is-size-7 text-muted">
-    {% translate "MTG Gather reads Player.log locally and sends nothing online." %}
+    {% translate "MT Gather reads Player.log locally and sends nothing online." %}
   </div>
 </footer>
 <div id="card-preview" aria-hidden="true"><img alt=""></div>

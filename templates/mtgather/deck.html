@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load i18n cardnames %}
-{% block title %}MTG Gather · {{ deck.name }}{% endblock %}
+{% block title %}MT Gather · {{ deck.name }}{% endblock %}
 {% block content %}
 
 <div class="level mb-4">
@@ -58,11 +58,11 @@
       <tbody>
         {% for row in rows %}
         <tr>
-          <td>{{ row.entry.count }}</td>
+          <td>{{ row.count }}</td>
           <td>
-            {% if row.entry.card.image_url %}<span class="card-ref" data-img="{{ row.entry.card.image_url }}" tabindex="0">{% card_name row.entry.card _("card") %}</span>{% else %}{% card_name row.entry.card _("card") %}{% if not row.entry.card.name %} #{{ row.entry.card.arena_id }}{% endif %}{% endif %}
+            {% if row.card.image_url %}<span class="card-ref" data-img="{{ row.card.image_url }}" tabindex="0">{% card_name row.card _("card") %}</span>{% else %}{% card_name row.card _("card") %}{% endif %}
           </td>
-          <td class="has-text-right text-muted is-size-7">{{ row.entry.card.rarity }}</td>
+          <td class="has-text-right text-muted is-size-7">{{ row.rarity }}</td>
           <td class="has-text-right {% if row.need %}has-text-danger{% endif %}">
             {% if collection_known %}{{ row.have }}{% else %}—{% endif %}
           </td>

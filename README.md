@@ -1,8 +1,8 @@
-# MTG Gather
+# MT Gather
 
 **Your MTG Arena games, in a database you own.**
 
-Every match you play writes a `Player.log` line or two on your disk. MTG Gather reads it and turns
+Every match you play writes a `Player.log` line or two on your disk. MT Gather reads it and turns
 those lines into something you can actually learn from: a turn by turn timeline of both players,
 the deck you played, the cards you saw, and the wildcards sitting in your account.
 
@@ -18,6 +18,11 @@ point and death, ordered by turn and split between you and the opponent. Hover a
 real card appears under your cursor.
 
 ![Timeline](docs/screenshots/timeline.png)
+
+**Every card, one hover away.** The name turns into the real card the moment the pointer lands on it,
+full size, next to the cursor, so you read the text without leaving the turn.
+
+![Card hover](docs/screenshots/hover.png)
 
 **Your decks, exactly as Arena has them.** The app reads the deck lists from the log, matches each
 finished game to the list you played, and shows what you own and what is still missing in wildcards.
