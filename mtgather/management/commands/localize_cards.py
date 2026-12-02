@@ -30,6 +30,7 @@ class Command(BaseCommand):
         parser.add_argument("--bulk", action="store_true")
         parser.add_argument("--keep", default=None)
         parser.add_argument("--delay", type=float, default=0.12)
+        parser.add_argument("--workers", type=int, default=1)
 
     def handle(self, *args, **options):
         if options["bulk"]:
@@ -109,6 +110,10 @@ class Command(BaseCommand):
         pending = list(queryset.filter(**{field: ""})[: options["limit"]])
         self.stdout.write("cards to localize: %d" % len(pending))
 
+        if options["workers"] > 1:
+            self.parallel(pending, field, language, options["workers"])
+            return
+
         done = 0
         for card in pending:
             query = urllib.parse.quote('!"%s" lang:%s' % (card.name, language))
@@ -126,5 +131,32 @@ class Command(BaseCommand):
                 card.save(update_fields=[field])
                 done += 1
             time.sleep(options["delay"])
+
+        self.stdout.write("localized: %d" % done)
+
+    def parallel(self, pending, field, language, workers):
+        from concurrent.futures import ThreadPoolExecutor
+        from django.db import connections
+
+        def resolve(card):
+            query = urllib.parse.quote('!"%s" lang:%s' % (card.name, language))
+            try:
+                data = scryfall("https://api.scryfall.com/cards/search?q=" + query)
+            except Exception:
+                return 0
+            printed = next(
+                (row.get("printed_name") for row in data.get("data") or [] if row.get("printed_name")),
+                None,
+            )
+            if not printed:
+                return 0
+            Card.objects.filter(id=card.id).update(**{field: printed[:120]})
+            connections.close_all()
+            return 1
+
+        done = 0
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            for result in pool.map(resolve, pending):
+                done += result
 
         self.stdout.write("localized: %d" % done)
