@@ -175,7 +175,8 @@ def decks(request):
             {
                 "deck": deck,
                 "cards": deck.cards.count(),
-                "matches": played.count(),
+                "total_cards": sum(row["count"] for row in rows),
+            "matches": played.count(),
                 "wins": wins,
                 "rate": round(100 * wins / played.count(), 1) if played.count() else 0.0,
             }
@@ -224,6 +225,7 @@ def deck_detail(request, pk):
             "missing": missing,
             "total_missing": sum(missing.values()),
             "collection_known": bool(owned_by_name),
+            "total_cards": sum(row["count"] for row in rows),
             "matches": played.count(),
             "wins": played.filter(result=Match.WIN).count(),
             "nav": "decks",

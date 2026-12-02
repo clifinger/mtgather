@@ -38,7 +38,7 @@
   <div class="column is-6">
     <div class="metric">
       <p class="metric-label mb-3">{% translate "List" %}</p>
-      <p class="is-size-7 text-muted">{% blocktranslate count counter=rows|length %}{{ counter }} card line{% plural %}{{ counter }} card lines{% endblocktranslate %} · {{ deck.arena_id|default:"—" }}</p>
+      <p class="is-size-7 text-muted">{% blocktranslate count counter=rows|length %}{{ counter }} card line{% plural %}{{ counter }} card lines{% endblocktranslate %} · {{ total_cards }} {% translate "cards" %}{% if total_cards != 60 %} <span class="has-text-danger">({% translate "not 60" %})</span>{% endif %}</p>
       <p class="is-size-7 text-muted mt-2">{% translate "Hover a card name to see it." %}</p>
     </div>
   </div>

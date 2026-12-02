@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 02:06+0000\n"
+"POT-Creation-Date: 2026-12-02 03:35+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -161,7 +161,9 @@ msgstr "Aucune partie enregistrée."
 #: templates/mtgather/dashboard.html:101
 msgid ""
 "Import your log with <code>manage.py import_log</code> to fill the board."
-msgstr "Importe ton log avec <code>manage.py import_log</code> pour remplir le tableau."
+msgstr ""
+"Importe ton log avec <code>manage.py import_log</code> pour remplir le "
+"tableau."
 
 #: templates/mtgather/dashboard.html:109
 msgid "By deck"
@@ -241,7 +243,9 @@ msgstr "Tu possèdes toutes les cartes de ce deck."
 msgid ""
 "Collection unknown. Open the Collection screen in game so the app can "
 "compare."
-msgstr "Collection inconnue. Ouvre l'écran Collection dans le jeu pour que l'app puisse comparer."
+msgstr ""
+"Collection inconnue. Ouvre l'écran Collection dans le jeu pour que l'app "
+"puisse comparer."
 
 #: templates/mtgather/deck.html:40
 msgid "List"
@@ -253,6 +257,16 @@ msgid "%(counter)s card line"
 msgid_plural "%(counter)s card lines"
 msgstr[0] "%(counter)s ligne de carte"
 msgstr[1] "%(counter)s ligne de carte"
+
+#: templates/mtgather/deck.html:41
+#, fuzzy
+#| msgid "card"
+msgid "cards"
+msgstr "cartes"
+
+#: templates/mtgather/deck.html:41
+msgid "not 60"
+msgstr "pas 60"
 
 #: templates/mtgather/deck.html:42
 msgid "Hover a card name to see it."
@@ -293,7 +307,8 @@ msgstr "Cartes"
 
 #: templates/mtgather/decks.html:38
 msgid "No deck list yet. Open the Decks screen in game, then run the sync."
-msgstr "Aucune liste de deck. Ouvre l'écran Decks dans le jeu, puis lance la synchro."
+msgstr ""
+"Aucune liste de deck. Ouvre l'écran Decks dans le jeu, puis lance la synchro."
 
 #: templates/mtgather/detail.html:3 templates/mtgather/detail.html:9
 msgid "Match"
