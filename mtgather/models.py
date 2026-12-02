@@ -165,6 +165,7 @@ class CardName(models.Model):
     card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name="names")
     lang = models.CharField(max_length=8)
     name = models.CharField(max_length=120)
+    image_url = models.URLField(max_length=400, blank=True)
 
     class Meta:
         unique_together = ("card", "lang")

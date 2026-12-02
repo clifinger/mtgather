@@ -60,7 +60,7 @@
         <tr>
           <td>{{ row.count }}</td>
           <td>
-            {% if row.card.image_url %}<span class="card-ref" data-img="{{ row.card.image_url }}" tabindex="0">{% card_name row.card _("card") %}</span>{% else %}{% card_name row.card _("card") %}{% endif %}
+            {% if row.card.image_url %}<span class="card-ref" data-img="{% card_image row.card %}" tabindex="0">{% card_name row.card _("card") %}</span>{% else %}{% card_name row.card _("card") %}{% endif %}
           </td>
           <td class="has-text-right text-muted is-size-7">{% if row.rarity == "common" %}{% translate "common" %}{% elif row.rarity == "uncommon" %}{% translate "uncommon" %}{% elif row.rarity == "rare" %}{% translate "rare" %}{% elif row.rarity == "mythic" %}{% translate "mythic" %}{% endif %}</td>
           <td class="has-text-right {% if row.need %}has-text-danger{% endif %}">

@@ -34,8 +34,19 @@ def scryfall(url: str) -> dict:
     return json.load(urllib.request.urlopen(request, timeout=120))
 
 
-def read_bulk_names(path: str) -> dict[str, dict[str, str]]:
-    collected: dict[str, dict[str, str]] = {}
+def card_image(row: dict) -> str:
+    uris = row.get("image_uris") or {}
+    if not uris:
+        faces = row.get("card_faces") or []
+        for face in faces:
+            uris = face.get("image_uris") or {}
+            if uris:
+                break
+    return uris.get("large") or uris.get("normal") or ""
+
+
+def read_bulk_names(path: str) -> dict[str, dict[str, dict[str, str]]]:
+    collected: dict[str, dict[str, dict[str, str]]] = {}
     with gzip.open(path, "rt", encoding="utf-8") as handle:
         for line in handle:
             try:
@@ -48,7 +59,10 @@ def read_bulk_names(path: str) -> dict[str, dict[str, str]]:
                 continue
             name = row.get("name", "")
             if name:
-                collected.setdefault(name, {})[language] = printed[:120]
+                collected.setdefault(name, {})[language] = {
+                    "name": printed[:120],
+                    "image": card_image(row),
+                }
     return collected
 
 
@@ -107,8 +121,15 @@ class Command(BaseCommand):
 
         rows = []
         for card in cards:
-            for language, printed in collected.get(card.name, {}).items():
-                rows.append(CardName(card_id=card.id, lang=language, name=printed))
+            for language, entry in collected.get(card.name, {}).items():
+                rows.append(
+                    CardName(
+                        card_id=card.id,
+                        lang=language,
+                        name=entry["name"],
+                        image_url=entry["image"],
+                    )
+                )
 
         with transaction.atomic():
             CardName.objects.all().delete()
