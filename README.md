@@ -47,8 +47,7 @@ echo "MTGA_LOG_DIR=$HOME/.local/share/mtga-standalone/pfx/drive_c/users/$USER/Ap
 docker compose up -d --build
 ```
 
-Open http://127.0.0.1:8010. Docker is the only requirement; the image carries Python, Django and
-gunicorn, and the container comes back up on its own after a reboot.
+Open http://127.0.0.1:8010.
 
 Steam instead of a standalone install? Use
 `$HOME/.local/share/Steam/steamapps/compatdata/2141910/pfx/drive_c/users/steamuser/AppData/LocalLow/Wizards Of The Coast/MTGA`.
