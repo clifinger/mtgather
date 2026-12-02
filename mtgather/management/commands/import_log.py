@@ -187,6 +187,16 @@ class Command(BaseCommand):
                         objects[iid] = grp
                     if iid and obj.get("controllerSeatId"):
                         controllers[iid] = obj["controllerSeatId"]
+                    if obj.get("overlayGrpId") and grp and isinstance(obj.get("name"), int):
+                        parts = []
+                        power = (obj.get("power") or {}).get("value")
+                        toughness = (obj.get("toughness") or {}).get("value")
+                        if power is not None and toughness is not None:
+                            parts.append("%s/%s" % (power, toughness))
+                        for subtype in obj.get("subtypes") or []:
+                            parts.append(subtype.replace("SubType_", ""))
+                        if parts:
+                            names.setdefault(("grp", grp), " ".join(parts) + " token")
                     if isinstance(obj.get("name"), str) and obj["name"]:
                         if iid:
                             names[iid] = obj["name"]
@@ -258,7 +268,8 @@ class Command(BaseCommand):
                             continue
                         seen_keys.add(key)
                         dead = affected[0]
-                        attribue = any(
+                        quitte_le_champ = details.get("zone_src") == 28
+                        attribue = quitte_le_champ or any(
                             ev["kind"] == "damage"
                             and ev["target"] == objects.get(dead)
                             and ev["turn"] == turn

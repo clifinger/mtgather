@@ -20,6 +20,10 @@ run = "bash scripts/dev.sh"
 description = "Surveille Player.log et importe a chaque changement"
 run = "uv run python manage.py watch_log"
 
+[tasks.localize]
+description = "Fill French and Spanish card names from Scryfall"
+run = "uv run python manage.py localize_cards --lang fr --limit 400 && uv run python manage.py localize_cards --lang es --limit 400"
+
 [tasks.rebuild]
 description = "Rebuild everything: every log, every match, every card"
 run = "uv run python manage.py rebuild"

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n cardnames %}
 {% block title %}MTG Gather · {% translate "Match" %}{% endblock %}
 {% block content %}
 
@@ -42,10 +42,10 @@
         <span class="tl-kind">{{ e.get_kind_display }}{% if e.amount %} {{ e.amount }}{% endif %}</span>
         <span class="tl-card">
           {% if not e.card %}{% if e.kind == "concede" %}{% translate "end of game" %}{% else %}{% translate "ability" %}{% endif %}
-          {% elif e.card.image_url %}<span class="card-ref{% if e.dead %} is-dead{% endif %}" data-img="{{ e.card.image_url }}" tabindex="0">{{ e.card.name|default:_("card") }}</span>{% else %}{{ e.card.name|default:_("card") }}{% if not e.card.name %} #{{ e.card.arena_id }}{% endif %}{% endif %}
+          {% elif e.card.image_url %}<span class="card-ref{% if e.dead %} is-dead{% endif %}" data-img="{{ e.card.image_url }}" tabindex="0">{% card_name e.card _("card") %}</span>{% else %}{% card_name e.card _("card") %}{% if not e.card.name %} #{{ e.card.arena_id }}{% endif %}{% endif %}
         </span>
         <span class="tl-target">
-          {% if e.target %}→ {% if e.target.image_url %}<span class="card-ref{% if e.target_dead %} is-dead{% endif %}" data-img="{{ e.target.image_url }}" tabindex="0">{{ e.target.name|default:_("card") }}</span>{% else %}{{ e.target.name|default:_("card") }}{% if not e.target.name %} #{{ e.target.arena_id }}{% endif %}{% endif %}
+          {% if e.target %}→ {% if e.target.image_url %}<span class="card-ref{% if e.target_dead %} is-dead{% endif %}" data-img="{{ e.target.image_url }}" tabindex="0">{% card_name e.target _("card") %}</span>{% else %}{% card_name e.target _("card") %}{% if not e.target.name %} #{{ e.target.arena_id }}{% endif %}{% endif %}
           {% elif e.target_seat is not None %}→ <span class="card-ref{% if e.enemy_dead %} is-dead{% endif %}" tabindex="0">{% if e.target_seat == 0 %}{% translate "you" %}{% else %}{% translate "opponent" %}{% endif %}</span>
           {% endif %}
         </span>
@@ -107,7 +107,7 @@
           <tbody>
             {% for mc in mine %}
             <tr>
-              <td>{% if mc.card.image_url %}<span class="card-ref" data-img="{{ mc.card.image_url }}" tabindex="0">{{ mc.card.name }}</span>{% else %}{{ mc.card.name|default:mc.card.arena_id }}{% endif %}</td>
+              <td>{% if mc.card.image_url %}<span class="card-ref" data-img="{{ mc.card.image_url }}" tabindex="0">{% card_name mc.card %}</span>{% else %}{% card_name mc.card %}{% endif %}</td>
               <td class="has-text-right text-muted is-size-7">{{ mc.card.rarity }}</td>
               <td class="has-text-right" style="width:4rem">x{{ mc.count }}</td>
             </tr>
@@ -129,7 +129,7 @@
           <tbody>
             {% for mc in theirs %}
             <tr>
-              <td>{% if mc.card.image_url %}<span class="card-ref" data-img="{{ mc.card.image_url }}" tabindex="0">{{ mc.card.name }}</span>{% else %}{{ mc.card.name|default:mc.card.arena_id }}{% endif %}</td>
+              <td>{% if mc.card.image_url %}<span class="card-ref" data-img="{{ mc.card.image_url }}" tabindex="0">{% card_name mc.card %}</span>{% else %}{% card_name mc.card %}{% endif %}</td>
               <td class="has-text-right text-muted is-size-7">{{ mc.card.rarity }}</td>
               <td class="has-text-right" style="width:4rem">x{{ mc.count }}</td>
             </tr>

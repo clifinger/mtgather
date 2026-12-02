@@ -132,14 +132,47 @@ struck through from the death onward, and the losing side is struck on the final
 Deck assignment compares the cards seen in the match against every list in the log, keeping the
 best overlap above 60 percent with at least three shared cards. Ties go to the deck you play most.
 
+## Three hard problems, and what the app does about them
+
+**The opponent's targets are not in the log.** Arena records your actions and the opponent's mana
+taps, nothing else. The workaround is to watch the battlefield instead: when a permanent leaves the
+battlefield during another player's resolution, that permanent is attached to the resolving spell as
+its target. That covers destroy, exile, bounce and sacrifice, so a removal spell shows its victim
+even though the log never says "target".
+
+**Tokens have no printable name.** Arena gives them a numeric name id that Scryfall does not always
+know. Instead of showing a bare number, the import builds a label from what the log does provide:
+power, toughness and subtype. You see `2/2 Zombie token` rather than `card #1132669`. When even that
+is missing, the id stays, because inventing a name would be worse.
+
+**A deleted log takes its matches with it.** Three layers of protection:
+
+- every log version is archived in `data/logs` before import, so an uninstall keeps the history;
+- `manage.py rebuild` replays every log it can find, current and archived, then re-resolves names and
+  images;
+- `manage.py history export backup.json` writes the whole database as portable JSON, and
+  `manage.py history import backup.json` restores it on a fresh install.
+
+## Card names in French and Spanish
+
+Card names follow the interface language. The English name is always in the database; French and
+Spanish printed names come from Scryfall (`printed_name`) and are stored per card. Switching the
+language and refreshing shows the localized names in the timeline, the deck page and the card lists.
+
+```bash
+docker compose exec mtgather python manage.py localize_cards --lang fr --limit 400
+docker compose exec mtgather python manage.py localize_cards --lang es --limit 400
+```
+
+Each run fills the next batch of untranslated cards, so calling it a few times covers a collection.
+
 ## Limits, honestly
 
-- The opponent's targeting stays hidden. A removal spell shows its victim only once the creature
-  actually leaves the battlefield.
-- Tokens keep a numeric label. Arena gives them a name id that Scryfall does not always know, and
-  guessing their name would be worse than showing a number.
-- Matches played before detailed logs were on have no timeline. A deleted log cannot be rebuilt,
-  which is why the app archives every log version it imports.
+- A spell that targets without touching a permanent (a counterspell, a discard spell, a pump spell)
+  still shows no target. The battlefield trick only sees permanents.
+- A token with neither name, power nor subtype keeps its numeric id.
+- Matches played before detailed logs were enabled have no timeline. A log that was never archived
+  cannot be rebuilt; the JSON export is the only way to carry an old database over.
 
 ## Develop without Docker
 
