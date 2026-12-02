@@ -59,6 +59,24 @@ class Command(BaseCommand):
                 inventory = info
 
         if inventory:
+            last = InventorySnapshot.objects.first()
+            identique = last and all(
+                getattr(last, champ) == (inventory.get(cle) or 0)
+                for champ, cle in (
+                    ("gold", "Gold"),
+                    ("gems", "Gems"),
+                    ("vault", "TotalVaultProgress"),
+                    ("wc_common", "WildCardCommons"),
+                    ("wc_uncommon", "WildCardUnCommons"),
+                    ("wc_rare", "WildCardRares"),
+                    ("wc_mythic", "WildCardMythics"),
+                    ("wc_track", "WcTrackPosition"),
+                )
+            )
+        else:
+            identique = True
+
+        if inventory and not identique:
             snapshot = InventorySnapshot.objects.create(
                 gold=inventory.get("Gold") or 0,
                 gems=inventory.get("Gems") or 0,

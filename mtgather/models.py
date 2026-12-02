@@ -46,7 +46,8 @@ class Card(models.Model):
 class Match(models.Model):
     WIN = "win"
     LOSS = "loss"
-    RESULT_CHOICES = [(WIN, "Victoire"), (LOSS, "Defaite")]
+    VOID = "void"
+    RESULT_CHOICES = [(WIN, "Victoire"), (LOSS, "Défaite"), (VOID, "Annulée")]
 
     match_id = models.CharField(max_length=64, unique=True)
     deck = models.ForeignKey(

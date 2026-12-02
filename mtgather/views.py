@@ -46,7 +46,7 @@ def compute_stats(queryset):
 
 
 def dashboard(request):
-    matches = Match.objects.select_related("deck")
+    matches = Match.objects.select_related("deck").exclude(result=Match.VOID)
     by_deck = (
         Deck.objects.annotate(
             total=Count("matches"),
@@ -73,7 +73,7 @@ def match_list(request):
     result = request.GET.get("result", "")
     deck_id = request.GET.get("deck", "")
     matches = Match.objects.select_related("deck")
-    if result in (Match.WIN, Match.LOSS):
+    if result in (Match.WIN, Match.LOSS, Match.VOID):
         matches = matches.filter(result=result)
     if deck_id.isdigit():
         matches = matches.filter(deck_id=int(deck_id))

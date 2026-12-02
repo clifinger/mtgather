@@ -121,7 +121,8 @@ class Command(BaseCommand):
                     continue
                 common = len(mine & ids)
                 if common >= 3 and common / len(mine) >= 0.6:
-                    score = (common / len(mine), common)
+                    usage = Match.objects.filter(deck=deck).exclude(pk=match.pk).count()
+                    score = (common / len(mine), common, usage)
                     if not best or score > best[0]:
                         best = (score, deck)
             if best:

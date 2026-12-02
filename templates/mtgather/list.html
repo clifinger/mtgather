@@ -20,6 +20,7 @@
           <option value="">Tous</option>
           <option value="win" {% if current_result == 'win' %}selected{% endif %}>Victoires</option>
           <option value="loss" {% if current_result == 'loss' %}selected{% endif %}>Défaites</option>
+          <option value="void" {% if current_result == 'void' %}selected{% endif %}>Annulées</option>
         </select>
       </div>
     </div>
@@ -59,7 +60,8 @@
     {% for m in matches %}
     <tr>
       <td>
-        {% if m.is_win %}<span class="tag is-success is-light">Victoire</span>
+        {% if m.result == "void" %}<span class="tag is-light is-light">Annulée</span>
+        {% elif m.is_win %}<span class="tag is-success is-light">Victoire</span>
         {% else %}<span class="tag is-danger is-light">Défaite</span>{% endif %}
       </td>
       <td>{{ m.deck.name|default:"—" }}</td>

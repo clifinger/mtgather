@@ -186,8 +186,6 @@ class Command(BaseCommand):
                         objects[iid] = grp
                     if iid and obj.get("controllerSeatId"):
                         controllers[iid] = obj["controllerSeatId"]
-                    if obj.get("overlayGrpId") and grp:
-                        names.setdefault(("token", grp), True)
                     if isinstance(obj.get("name"), str) and obj["name"]:
                         if iid:
                             names[iid] = obj["name"]
@@ -350,7 +348,10 @@ class Command(BaseCommand):
                 (p for p in players if p.get("teamId") != match_team), {"lifeTotal": 0}
             )
 
-            if any(r.get("reason") == "ResultReason_Concede" for r in game_res):
+            if (
+                match_res.get("winningTeamId") is not None
+                and any(r.get("reason") == "ResultReason_Concede" for r in game_res)
+            ):
                 perdant = 3 - match_team if match_team in (1, 2) else 0
                 events.append(
                     {
@@ -371,7 +372,13 @@ class Command(BaseCommand):
                 match_id=mid,
                 defaults={
                     "result": (
-                        Match.WIN if match_res.get("winningTeamId") == match_team else Match.LOSS
+                        Match.VOID
+                        if match_res.get("winningTeamId") is None
+                        else (
+                            Match.WIN
+                            if match_res.get("winningTeamId") == match_team
+                            else Match.LOSS
+                        )
                     ),
                     "turns": tours,
                     "life_for": max(mine.get("lifeTotal") or 0, -1),
@@ -389,7 +396,13 @@ class Command(BaseCommand):
                 updated = []
                 fields = {
                     "result": (
-                        Match.WIN if match_res.get("winningTeamId") == match_team else Match.LOSS
+                        Match.VOID
+                        if match_res.get("winningTeamId") is None
+                        else (
+                            Match.WIN
+                            if match_res.get("winningTeamId") == match_team
+                            else Match.LOSS
+                        )
                     ),
                     "turns": tours,
                     "life_for": max(mine.get("lifeTotal") or 0, -1),
@@ -424,9 +437,6 @@ class Command(BaseCommand):
                         label = names.get(("grp", ev["grp"]))
                         if not card.name and label:
                             card.name = label
-                            card.save(update_fields=["name"])
-                        elif not card.name and names.get(("token", ev["grp"])):
-                            card.name = "Jeton"
                             card.save(update_fields=["name"])
                     target_card = None
                     if ev.get("target"):

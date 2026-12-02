@@ -10,7 +10,8 @@
     </div>
   </div>
   <div class="level-right">
-    {% if match.is_win %}<span class="tag is-success is-medium">Victoire</span>
+    {% if match.result == "void" %}<span class="tag is-light is-medium">Annulée</span>
+    {% elif match.is_win %}<span class="tag is-success is-medium">Victoire</span>
     {% else %}<span class="tag is-danger is-medium">Défaite</span>{% endif %}
     {% if match.concedes %}<span class="tag is-dark is-medium ml-2">{% if match.is_win %}abandon adverse{% else %}abandon{% endif %}</span>{% endif %}
     <form method="post" action="{% url 'mtgather:toggle_result' match.pk %}" class="is-inline-block ml-2">
