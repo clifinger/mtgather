@@ -39,4 +39,4 @@ def test_language_cookie_renders_french():
 def test_pages_survive_the_healthcheck_url():
     with fetch("/") as response:
         assert response.status == 200
-        assert b"MTG Gather" in response.read()
+        assert b"MT Gather" in response.read()
