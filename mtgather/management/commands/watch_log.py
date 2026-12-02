@@ -18,7 +18,7 @@ LOG_CANDIDATES = [
 
 
 class Command(BaseCommand):
-    help = "Surveille Player.log et importe des qu'il change"
+    help = "Watch Player.log and import whenever it changes"
 
     def add_arguments(self, parser):
         parser.add_argument("--log", default=None)
@@ -36,11 +36,11 @@ class Command(BaseCommand):
                     path = candidate
                     break
         if not path:
-            self.stderr.write("aucun log trouve")
+            self.stderr.write("no log found")
             return
 
         path = os.path.expanduser(path)
-        self.stdout.write("surveillance: %s" % path)
+        self.stdout.write("watching: %s" % path)
 
         def signature():
             try:
@@ -87,7 +87,7 @@ class Command(BaseCommand):
                     call_command("sync_decks", log=path, verbosity=0)
                     self.stdout.write("import: %s" % time.strftime("%H:%M:%S"))
                 except Exception as exc:
-                    self.stderr.write("echec import: %s" % exc)
+                    self.stderr.write("import failed: %s" % exc)
                 if options["once"]:
                     return
             time.sleep(options["poll"])

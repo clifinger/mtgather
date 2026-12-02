@@ -116,7 +116,7 @@ def seat_by_match(raw):
 
 
 class Command(BaseCommand):
-    help = "Importe les combats, les cartes vues et la timeline depuis Player.log"
+    help = "Import matches, cards seen and the timeline from Player.log"
 
     def add_arguments(self, parser):
         parser.add_argument("--log", default=None)
@@ -134,7 +134,7 @@ class Command(BaseCommand):
                     path = candidate
                     break
         if not path:
-            self.stderr.write("aucun log exploitable")
+            self.stderr.write("no usable log found")
             return
 
         raw = open(path, encoding="utf-8", errors="replace").read()
@@ -144,11 +144,11 @@ class Command(BaseCommand):
         if detected:
             if team is not None and team != detected:
                 self.stdout.write(
-                    "avertissement: --team %d ignore, le log indique l'equipe %d"
+                    "warning: --team %d ignored, the log says team %d"
                     % (team, detected)
                 )
             team = detected
-            self.stdout.write("place detectee: equipe %d" % team)
+            self.stdout.write("seat detected: team %d" % team)
         if team is None and os.path.exists(STATE):
             try:
                 team = json.load(open(STATE)).get("mon_equipe")
@@ -338,12 +338,12 @@ class Command(BaseCommand):
 
             segment = events[segment_start:]
             segment_start = len(events)
-            tour_max = max([ev["turn"] for ev in segment] or [0])
-            tour_joueurs = max([p.get("turnNumber") or 0 for p in players] or [0])
-            tours = max(tour_max, tour_joueurs)
+            max_event_turn = max([ev["turn"] for ev in segment] or [0])
+            max_player_turn = max([p.get("turnNumber") or 0 for p in players] or [0])
+            turns = max(max_event_turn, max_player_turn)
 
             match_team = seats.get(mid) or team
-            self.stdout.write("partie %s: siege %d" % (mid[:8], match_team))
+            self.stdout.write("match %s: seat %d" % (mid[:8], match_team))
             mine = next((p for p in players if p.get("teamId") == match_team), {"lifeTotal": 0})
             theirs = next(
                 (p for p in players if p.get("teamId") != match_team), {"lifeTotal": 0}
@@ -353,12 +353,12 @@ class Command(BaseCommand):
                 match_res.get("winningTeamId") is not None
                 and any(r.get("reason") == "ResultReason_Concede" for r in game_res)
             ):
-                gagnant = match_res.get("winningTeamId")
-                perdant = 3 - gagnant if gagnant in (1, 2) else 0
+                winner = match_res.get("winningTeamId")
+                loser = 3 - winner if winner in (1, 2) else 0
                 events.append(
                     {
-                        "turn": tours,
-                        "seat": perdant,
+                        "turn": turns,
+                        "seat": loser,
                         "kind": "concede",
                         "grp": None,
                         "target": None,
@@ -382,7 +382,7 @@ class Command(BaseCommand):
                             else Match.LOSS
                         )
                     ),
-                    "turns": tours,
+                    "turns": turns,
                     "life_for": max(mine.get("lifeTotal") or 0, -1),
                     "life_against": max(theirs.get("lifeTotal") or 0, -1),
                     "games": len(game_res) or 1,
@@ -406,7 +406,7 @@ class Command(BaseCommand):
                             else Match.LOSS
                         )
                     ),
-                    "turns": tours,
+                    "turns": turns,
                     "life_for": max(mine.get("lifeTotal") or 0, -1),
                     "life_against": max(theirs.get("lifeTotal") or 0, -1),
                     "games": len(game_res) or 1,
@@ -417,7 +417,7 @@ class Command(BaseCommand):
                         updated.append(name)
                 if updated:
                     match.save(update_fields=updated)
-                    self.stdout.write("corrige: %s" % ", ".join(updated))
+                    self.stdout.write("updated: %s" % ", ".join(updated))
 
             if options["rebuild"] or made:
                 match.cards.all().delete()
@@ -478,6 +478,6 @@ class Command(BaseCommand):
         try:
             call_command("sync_decks", log=path, verbosity=0)
         except Exception as exc:
-            self.stderr.write("decks non attribues: %s" % exc)
+            self.stderr.write("decks not assigned: %s" % exc)
 
-        self.stdout.write("combats crees: %d | log: %s" % (created, path))
+        self.stdout.write("matches created: %d | log: %s" % (created, path))

@@ -165,3 +165,49 @@ def match_toggle_result(request, pk):
     match.result = Match.LOSS if match.result == Match.WIN else Match.WIN
     match.save(update_fields=["result"])
     return redirect("mtgather:detail", pk=match.pk)
+
+def decks(request):
+    rows = []
+    for deck in Deck.objects.annotate(total=Count("cards")).filter(total__gt=0):
+        played = Match.objects.filter(deck=deck).exclude(result=Match.VOID)
+        wins = played.filter(result=Match.WIN).count()
+        rows.append(
+            {
+                "deck": deck,
+                "cards": deck.cards.count(),
+                "matches": played.count(),
+                "wins": wins,
+                "rate": round(100 * wins / played.count(), 1) if played.count() else 0.0,
+            }
+        )
+    rows.sort(key=lambda row: (-row["matches"], row["deck"].name))
+    return render(request, "mtgather/decks.html", {"rows": rows, "nav": "decks"})
+
+
+def deck_detail(request, pk):
+    deck = get_object_or_404(Deck, pk=pk)
+    cards = list(deck.cards.select_related("card").order_by("card__name"))
+    owned = {card.card_id: card.count for card in OwnedCard.objects.all()}
+    missing = {"common": 0, "uncommon": 0, "rare": 0, "mythic": 0}
+    rows = []
+    for entry in cards:
+        have = owned.get(entry.card_id, 0)
+        need = max(entry.count - have, 0)
+        if need and entry.card.rarity in missing:
+            missing[entry.card.rarity] += need
+        rows.append({"entry": entry, "have": have, "need": need})
+    played = Match.objects.filter(deck=deck).exclude(result=Match.VOID)
+    return render(
+        request,
+        "mtgather/deck.html",
+        {
+            "deck": deck,
+            "rows": rows,
+            "missing": missing,
+            "total_missing": sum(missing.values()),
+            "collection_known": bool(owned),
+            "matches": played.count(),
+            "wins": played.filter(result=Match.WIN).count(),
+            "nav": "decks",
+        },
+    )

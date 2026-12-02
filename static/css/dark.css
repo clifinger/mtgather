@@ -304,3 +304,33 @@ main.container {
   opacity: .55;
   border-bottom-color: rgba(255, 120, 120, .45);
 }
+
+.lang-switch {
+  display: flex;
+  gap: .25rem;
+  align-items: center;
+}
+
+.lang-btn {
+  background: transparent;
+  border: 1px solid var(--bulma-border);
+  border-radius: .35rem;
+  color: #b8c2d4;
+  font-size: .7rem;
+  font-weight: 600;
+  letter-spacing: .06em;
+  padding: .2rem .45rem;
+  cursor: pointer;
+  transition: color .12s ease, border-color .12s ease;
+}
+
+.lang-btn:hover,
+.lang-btn.is-active {
+  color: #ffffff;
+  border-color: rgba(123, 97, 255, .55);
+}
+
+.lang-btn:focus-visible {
+  outline: 2px solid #a48cff;
+  outline-offset: 2px;
+}

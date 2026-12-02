@@ -54,7 +54,7 @@ def read_decks(raw):
 
 
 class Command(BaseCommand):
-    help = "Lit les listes de decks dans le log et attribue le deck joue aux parties"
+    help = "Read deck lists from the log and assign the played deck to matches"
 
     def add_arguments(self, parser):
         parser.add_argument("--log", default=None)
@@ -68,13 +68,13 @@ class Command(BaseCommand):
                     path = candidate
                     break
         if not path or not os.path.exists(path):
-            self.stderr.write("aucun log trouve")
+            self.stderr.write("no log found")
             return
 
         raw = open(os.path.expanduser(path), encoding="utf-8", errors="replace").read()
         result = read_decks(raw)
         if not result:
-            self.stderr.write("aucune liste de deck dans le log (ouvre l'ecran Decks)")
+            self.stderr.write("no deck list in the log (open the Decks screen in game)")
             return
         names, lists = result
 
@@ -87,7 +87,7 @@ class Command(BaseCommand):
             previous = open(marker, encoding="utf-8").read().strip()
 
         if signature == previous:
-            self.stdout.write("decks: inchanges")
+            self.stdout.write("decks: unchanged")
         stored = 0
         for deck_id, cards in ([] if signature == previous else lists.items()):
             label = pretty(names.get(deck_id))
@@ -107,7 +107,7 @@ class Command(BaseCommand):
         if signature != previous:
             os.makedirs(os.path.dirname(marker), exist_ok=True)
             open(marker, "w", encoding="utf-8").write(signature)
-        self.stdout.write("decks lus: %d" % stored)
+        self.stdout.write("decks read: %d" % stored)
 
         for match in Match.objects.all():
             if match.deck_id:
@@ -130,6 +130,6 @@ class Command(BaseCommand):
                 match.deck = best[1]
                 match.save(update_fields=["deck"])
                 self.stdout.write(
-                    "partie %s -> %s (%.0f%%)"
+                    "match %s -> %s (%.0f%%)"
                     % (match.pk, best[1].name, best[0][0] * 100)
                 )

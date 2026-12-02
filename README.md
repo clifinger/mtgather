@@ -1,159 +1,140 @@
 # MTG Gather
 
-Suivi local des parties MTG Arena, lu directement dans `Player.log`. Aucun overlay, aucune
-injection dans le jeu, aucune donnée envoyée ailleurs : tout reste dans `db.sqlite3`.
+**Your MTG Arena games, in a database you own.**
 
-## Installation
+Every match you play writes a `Player.log` line or two on your disk. MTG Gather reads it and turns
+those lines into something you can actually learn from: a turn by turn timeline of both players,
+the deck you played, the cards you saw, and the wildcards sitting in your account.
+
+No overlay. No account. No telemetry. One container, one SQLite file, and your history stays on
+your machine even if you wipe Arena tomorrow.
+
+![Dashboard](docs/screenshots/dashboard.png)
+
+## What you get
+
+**A timeline that shows the whole table, not just your half.** Every land, creature, spell, damage
+point and death, ordered by turn and split between you and the opponent. Hover a card name and the
+real card appears under your cursor.
+
+![Timeline](docs/screenshots/timeline.png)
+
+**Your decks, exactly as Arena has them.** The app reads the deck lists from the log, matches each
+finished game to the list you played, and shows what you own and what is still missing in wildcards.
+
+![Deck](docs/screenshots/deck.png)
+
+**Your account, tracked over time.** Gold, gems, vault progress and the four wildcard counters, read
+from `InventoryInfo` on every import.
+
+**A match list you can filter.** Wins, losses, and the voided games where nobody won because the
+client died or the opponent never showed up. Void games never pollute your win rate.
+
+![Matches](docs/screenshots/matches.png)
+
+Mobile included, because checking your last game from the couch should not need a desktop.
+
+<p><img src="docs/screenshots/dashboard-390.png" width="390" alt="Dashboard on mobile"></p>
+
+**English by default, French and Spanish one click away.** The switch sits in the navbar; your
+choice sticks in a cookie.
+
+## Run it
+
+Docker is the only requirement. The image carries Python, Django and gunicorn.
+
+### 1. Point it at your log
+
+`Player.log` sits inside the game folder. Give the folder that contains it, not the file.
+
+| Install | Folder |
+|---|---|
+| Steam or Proton | `~/.local/share/Steam/steamapps/compatdata/2141910/pfx/drive_c/users/steamuser/AppData/LocalLow/Wizards Of The Coast/MTGA` |
+| Standalone or Heroic prefix | `<prefix>/drive_c/users/<user>/AppData/LocalLow/Wizards Of The Coast/MTGA` |
+| Windows | `%USERPROFILE%\AppData\LocalLow\Wizards Of The Coast\MTGA` |
+
+Put it in a `.env` next to `docker-compose.yml`:
+
+```
+MTGA_LOG_DIR=/home/you/.local/share/mtga-standalone/pfx/drive_c/users/you/AppData/LocalLow/Wizards Of The Coast/MTGA
+```
+
+Compose mounts that folder read only at `/mtga` and sets `MTGATHER_LOG=/mtga/Player.log` in the
+container. Without a `.env` it falls back to the path written in `docker-compose.yml`.
+
+### 2. Build and start
+
+```bash
+docker compose up -d --build
+```
+
+Then open http://127.0.0.1:8010. First boot creates the database, runs migrations and imports what
+the log already holds. The container is set to `restart: unless-stopped` and Docker starts with
+your session, so it is up again after a reboot without you doing anything.
+
+### 3. Enable detailed logs in Arena
+
+In game: Options, View Account, tick `Detailed Logs (Plugin Support)`, restart Arena. Without that
+setting the log has no game states and the timeline stays empty. You can confirm it in the log
+itself, line 36 reads `DETAILED LOGS: ENABLED`.
+
+Two screens are worth opening once: Collection fills `PlayerCards`, and Decks fills the deck lists.
+Until you do, owned cards and deck lists stay empty, which also means no wildcard maths.
+
+### Everyday commands
+
+```bash
+docker compose logs -f        # watch imports happen live
+docker compose restart        # restart the app
+docker compose up -d --build  # rebuild after a code change
+docker compose down           # stop and remove the container
+```
+
+Your data lives in `./data`: `db.sqlite3` plus a copy of every imported log. Rebuild the container
+as often as you want, the history stays put.
+
+## How it works
+
+Arena writes a Unity log with a nasty habit of repeating itself. Each game state message is a diff
+keyed by `gameStateId`, and the same action shows up in message after message. Two details make the
+whole thing readable:
+
+- The `actions` array only holds your own actions plus the opponent's mana taps. The timeline
+  therefore comes from zone changes instead: stack (`27`) for instants and sorceries, battlefield
+  (`28`) for lands, creatures and other permanents, with `controllerSeatId` deciding the column.
+- Your seat is read per match from `authenticateResponse.clientId` matched against
+  `reservedPlayers`. Seats swap between games, and a hardcoded seat turns your wins into losses.
+
+Damage comes from `AnnotationType_DamageDealt` (source, target, amount). Deaths come from
+`AnnotationType_ZoneTransfer` with category `Destroy`, `SBA_Damage` or `Sacrifice`. A death gets its
+own line only when nothing else explains it, so you do not read the same event twice. Names are
+struck through from the death onward, and the losing side is struck on the final turn.
+
+Deck assignment compares the cards seen in the match against every list in the log, keeping the
+best overlap above 60 percent with at least three shared cards. Ties go to the deck you play most.
+
+## Limits, honestly
+
+- The opponent's targeting stays hidden. A removal spell shows its victim only once the creature
+  actually leaves the battlefield.
+- Tokens keep a numeric label. Arena gives them a name id that Scryfall does not always know, and
+  guessing their name would be worse than showing a number.
+- Matches played before detailed logs were on have no timeline. A deleted log cannot be rebuilt,
+  which is why the app archives every log version it imports.
+
+## Develop without Docker
 
 ```bash
 mise install
 mise run install
-```
-
-Le projet utilise `uv` et `mise` (`pyproject.toml`, `mise.toml`).
-
-## Lancement
-
-```bash
 mise run dev
 ```
 
-Démarre le serveur sur http://127.0.0.1:8010 et, en parallèle, la surveillance du log :
-dès que `Player.log` change, la version du fichier est archivée puis importée (parties,
-déroulé, cartes vues, inventaire). Arrêter le serveur arrête la surveillance.
+`mise run dev` runs the server on port 8010 and the log watcher together. Other tasks:
+`mise run import`, `mise run resolve`, `mise run sync`, `mise run decks`.
 
-Tâches séparées :
+Translations: `./.venv/bin/python manage.py makemessages -l fr -l es`, then `compilemessages`.
 
-| Tâche | Effet |
-|---|---|
-| `mise run watch` | surveille le log sans lancer le serveur |
-| `mise run import` | import ponctuel des combats |
-| `mise run resolve` | complète noms et images de cartes via Scryfall |
-| `mise run sync` | lit inventaire, collection et decks |
-| `mise run decks` | relit les listes de decks et attribue le deck joué |
+## License
 
-## Docker (démarrage automatique)
-
-```bash
-docker compose up -d
-```
-
-Le conteneur sert l'app sur http://127.0.0.1:8010, importe les parties dès que le log change
-et redémarre tout seul au boot du PC (politique `unless-stopped`, service Docker activé).
-
-| Élément | Emplacement |
-|---|---|
-| base SQLite + archives de logs | `./data` (volume local, hors image) |
-| log MTGA | monté en lecture seule sur `/mtga` |
-| code | figé dans l'image, reconstruire après modification |
-
-```bash
-docker compose logs -f      # suivre les imports
-docker compose restart      # redémarrer
-docker compose down         # arrêter
-docker compose up -d --build  # reconstruire après une modification du code
-```
-
-Si l'installation du jeu change de chemin, il faut ajuster le montage `volumes` dans
-`docker-compose.yml`.
-
-## Emplacement du log
-
-| Installation | Chemin |
-|---|---|
-| Hors Steam (préfixe autonome) | `~/.local/share/mtga-standalone/pfx/drive_c/users/julien/AppData/LocalLow/Wizards Of The Coast/MTGA/Player.log` |
-| Steam (préfixe Proton) | `~/.local/share/Steam/steamapps/compatdata/2141910/pfx/drive_c/users/steamuser/AppData/LocalLow/Wizards Of The Coast/MTGA/Player.log` |
-
-Le jeu doit avoir **Detailed Logs (Plugin Support)** activé : sans cela le log ne contient
-pas les états de jeu et le déroulé est vide. La première ligne utile du log est
-`DETAILED LOGS: ENABLED`.
-
-Le log est tronqué à chaque lancement du jeu. Chaque version distincte est copiée dans
-`~/.local/share/mtgather/logs/` avant import, ce qui conserve l'historique même si le jeu
-est désinstallé.
-
-## Ce qui est lu
-
-### Résultat
-
-`finalMatchResult` donne le vainqueur en `winningTeamId`, mais pas la place du joueur local.
-La place est déduite du log : `authenticateResponse.clientId` identifie le compte, la même
-valeur apparaît en `userId` dans `reservedPlayers` avec son `systemSeatId`. Sans cette
-déduction, une victoire au siège 2 est enregistrée comme défaite.
-
-### Déroulé tour par tour
-
-Le tableau `actions` ne contient que les actions du joueur local (et le mana adverse) : il
-est inutilisable pour un déroulé complet. Le déroulé vient donc des transitions de zone des
-objets de jeu :
-
-- pile (`zoneId 27`) : sorts non-permanents → « Sort lancé » ;
-- champ de bataille (`zoneId 28`) : terrain → « Terrain joué », créature → « Créature
-  jouée », autre permanent → « Permanent joué » ;
-- `controllerSeatId` attribue chaque événement à toi ou à l'adversaire.
-
-Chaque message est un diff (`gameStateId` / `prevGameStateId`) et rejoue l'historique : le
-dédoublonnage se fait par instance de carte, jamais par tour.
-
-### Dégâts et morts
-
-- `AnnotationType_DamageDealt` : `affectorId` (source), `affectedIds` (cibles), `damage`
-  (montant). Une cible multiple produit une ligne par cible.
-- `AnnotationType_ZoneTransfer` avec catégorie `Destroy`, `SBA_Damage` ou `Sacrifice` :
-  mort d'une créature. La cible est barrée, l'adversaire vaincu l'est sur les lignes du
-  dernier tour.
-
-Une mort n'affiche pas de ligne dédiée quand elle est déjà expliquée : soit par le sort en
-cours de résolution (`ResolutionStart` → mort → `ResolutionComplete`), soit par une ligne de
-dégâts sur la même cible dans le même tour. L'événement reste en base avec `implicit=True`
-pour barrer les noms, mais il n'apparaît pas dans le déroulé. Une ligne « Mort » ne subsiste
-que si rien ne l'explique — cas typique d'un adversaire qui concède, signalé par un tag
-« abandon adverse » à côté du résultat.
-
-### Cartes vues
-
-Comptées par instance (`set()` d'`instanceId`), jamais par occurrence : une carte jouée
-quatre fois compte pour une.
-
-### Inventaire, collection, decks
-
-| Source | Contenu | Condition |
-|---|---|---|
-| `InventoryInfo` | or, gemmes, coffre, wildcards, piste | à la connexion |
-| `PlayerCards` (`PlayerInventory.GetPlayerCardsV3`) | nombre d'exemplaires par carte | ouverture de l'écran Collection |
-| `DeckGetDeckLists` | listes complètes des decks | ouverture de l'écran Decks |
-
-Les deux premiers ne sont écrits que lorsque les écrans correspondants sont ouverts dans le
-jeu : sans cela la collection reste vide. Les listes de decks (`DecksInternal`) sont
-présentes dès que l'écran Decks a été ouvert une fois ; le deck joué est ensuite identifié
-en comparant les cartes vues dans la partie aux listes, avec un seuil de 60 % de
-correspondance et au moins 3 cartes communes.
-
-## Modèle de données
-
-| Modèle | Rôle |
-|---|---|
-| `Card` | carte Arena (`arena_id`), nom, type, couleurs, image Scryfall |
-| `Deck` | deck (nom, identifiant Arena, couleurs, archétype) |
-| `DeckCard` | liste du deck : carte et quantité |
-| `Match` | partie : résultat, tours, vies, deck, source |
-| `MatchCard` | carte vue dans une partie, avec le camp et le nombre d'exemplaires |
-| `MatchEvent` | événement du déroulé : tour, camp, type, carte, cible, montant |
-| `OwnedCard` | exemplaires possédés d'une carte |
-| `InventorySnapshot` | relevé d'inventaire horodaté |
-
-## Limites connues
-
-- Les actions de l'adversaire ne sont visibles que par les zones : ses sorts sont lus à
-  l'arrivée sur la pile ou le champ de bataille, pas son ciblage.
-- Les jetons restent nommés « Jeton » : le log ne fournit qu'un identifiant numérique absent
-  de Scryfall, impossible à nommer sans inventer.
-- Une carte absente de Scryfall s'affiche « carte #identifiant ».
-- Les parties importées avant l'activation des logs détaillés n'ont pas de déroulé
-  récupérable, et un log supprimé ne peut pas être reconstitué.
-
-## Vérifications
-
-- Import d'un log de contrôle : actions dédoublonnées, tours attribués.
-- Partie réelle : 31 événements, 9 tours, 2 morts, 9 dégâts, résultat et siège corrects.
-- Rendu : captures 1440 et 390 px, aucun débordement horizontal, contrastes conformes.
+MIT. See [LICENSE](LICENSE).

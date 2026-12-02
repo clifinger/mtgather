@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}MTG Gather · {{ deck.name }}{% endblock %}
+{% block content %}
+
+<div class="level mb-4">
+  <div class="level-left">
+    <div>
+      <p class="is-size-7 is-uppercase text-muted">{% translate "Deck" %}</p>
+      <h1 class="title is-4 has-text-white mb-0">{{ deck.name }}</h1>
+    </div>
+  </div>
+  <div class="level-right">
+    <span class="tag is-dark">{% blocktranslate with matches=matches wins=wins %}{{ wins }} wins / {{ matches }} matches{% endblocktranslate %}</span>
+  </div>
+</div>
+
+<div class="columns is-variable is-4 mb-5">
+  <div class="column is-6">
+    <div class="metric">
+      <p class="metric-label mb-3">{% translate "Wildcards needed" %}</p>
+      {% if collection_known %}
+        {% if total_missing %}
+        <div class="columns is-mobile has-text-centered">
+          <div class="column"><p class="is-size-7 text-muted mb-1">{% translate "Common" %}</p><p class="is-size-4">{{ missing.common }}</p></div>
+          <div class="column"><p class="is-size-7 text-muted mb-1">{% translate "Uncommon" %}</p><p class="is-size-4">{{ missing.uncommon }}</p></div>
+          <div class="column"><p class="is-size-7 text-muted mb-1">{% translate "Rare" %}</p><p class="is-size-4">{{ missing.rare }}</p></div>
+          <div class="column"><p class="is-size-7 text-muted mb-1">{% translate "Mythic" %}</p><p class="is-size-4">{{ missing.mythic }}</p></div>
+        </div>
+        {% else %}
+        <p class="is-size-7 text-muted">{% translate "You own every card in this deck." %}</p>
+        {% endif %}
+      {% else %}
+        <p class="is-size-7 text-muted">{% translate "Collection unknown. Open the Collection screen in game so the app can compare." %}</p>
+      {% endif %}
+    </div>
+  </div>
+  <div class="column is-6">
+    <div class="metric">
+      <p class="metric-label mb-3">{% translate "List" %}</p>
+      <p class="is-size-7 text-muted">{% blocktranslate count counter=rows|length %}{{ counter }} card line{% plural %}{{ counter }} card lines{% endblocktranslate %} · {{ deck.arena_id|default:"—" }}</p>
+      <p class="is-size-7 text-muted mt-2">{% translate "Hover a card name to see it." %}</p>
+    </div>
+  </div>
+</div>
+
+<div class="metric">
+  <div class="table-container">
+    <table class="table is-fullwidth is-clean">
+      <thead>
+        <tr>
+          <th style="width:4rem">{% translate "Qty" %}</th>
+          <th>{% translate "Card" %}</th>
+          <th class="has-text-right">{% translate "Rarity" %}</th>
+          <th class="has-text-right">{% translate "Owned" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>{{ row.entry.count }}</td>
+          <td>
+            {% if row.entry.card.image_url %}<span class="card-ref" data-img="{{ row.entry.card.image_url }}" tabindex="0">{{ row.entry.card.name|default:_("card") }}</span>{% else %}{{ row.entry.card.name|default:_("card") }}{% if not row.entry.card.name %} #{{ row.entry.card.arena_id }}{% endif %}{% endif %}
+          </td>
+          <td class="has-text-right text-muted is-size-7">{{ row.entry.card.rarity }}</td>
+          <td class="has-text-right {% if row.need %}has-text-danger{% endif %}">
+            {% if collection_known %}{{ row.have }}{% else %}—{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<p class="mt-5"><a class="is-size-7" href="{% url 'mtgather:decks' %}">← {% translate "back to decks" %}</a></p>
+
+{% endblock %}

@@ -1,0 +1,446 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-02 02:06+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? "
+"1 : 2;\n"
+
+#: templates/base.html:12
+msgid "Main navigation"
+msgstr "Navegación principal"
+
+#: templates/base.html:21 templates/mtgather/dashboard.html:3
+#: templates/mtgather/dashboard.html:10
+msgid "Dashboard"
+msgstr "Panel"
+
+#: templates/base.html:22 templates/mtgather/decks.html:19
+#: templates/mtgather/list.html:3 templates/mtgather/list.html:8
+msgid "Matches"
+msgstr "Partidas"
+
+#: templates/base.html:23 templates/mtgather/dashboard.html:71
+#: templates/mtgather/deck.html:9 templates/mtgather/decks.html:17
+#: templates/mtgather/list.html:29 templates/mtgather/list.html:51
+msgid "Deck"
+msgstr "Mazo"
+
+#: templates/base.html:49
+msgid "MTG Gather reads Player.log locally and sends nothing online."
+msgstr "MTG Gather lee Player.log en local y no envía nada en línea."
+
+#: templates/mtgather/dashboard.html:9
+msgid "Current season"
+msgstr "Temporada actual"
+
+#: templates/mtgather/dashboard.html:11
+#, python-format
+msgid "%(counter)s match recorded"
+msgid_plural "%(counter)s matches recorded"
+msgstr[0] "%(counter)s partida registrada"
+msgstr[1] "%(counter)s partida registrada"
+
+#: templates/mtgather/dashboard.html:15
+msgid "See matches"
+msgstr "Ver partidas"
+
+#: templates/mtgather/dashboard.html:22 templates/mtgather/decks.html:20
+msgid "Win rate"
+msgstr "Porcentaje de victorias"
+
+#: templates/mtgather/dashboard.html:25
+#, python-format
+msgid "%(wins)s W · %(losses)s L"
+msgstr "%(wins)s V · %(losses)s D"
+
+#: templates/mtgather/dashboard.html:30
+msgid "Matches played"
+msgstr "Partidas jugadas"
+
+#: templates/mtgather/dashboard.html:32
+msgid "since tracking started"
+msgstr "desde el inicio del seguimiento"
+
+#: templates/mtgather/dashboard.html:37
+msgid "Current streak"
+msgstr "Racha actual"
+
+#: templates/mtgather/dashboard.html:40
+msgid "wins"
+msgstr "victorias"
+
+#: templates/mtgather/dashboard.html:41
+msgid "losses"
+msgstr "derrotas"
+
+#: templates/mtgather/dashboard.html:43
+msgid "in match order"
+msgstr "en orden de partidas"
+
+#: templates/mtgather/dashboard.html:48
+msgid "Average length"
+msgstr "Duración media"
+
+#: templates/mtgather/dashboard.html:49
+msgid "turns"
+msgstr "turnos"
+
+#: templates/mtgather/dashboard.html:51
+#, python-format
+msgid "fastest win: turn %(fastest)s"
+msgstr "victoria más rápida: turno %(fastest)s"
+
+#: templates/mtgather/dashboard.html:51
+msgid "no win yet"
+msgstr "aún sin victorias"
+
+#: templates/mtgather/dashboard.html:61
+msgid "Latest matches"
+msgstr "Últimas partidas"
+
+#: templates/mtgather/dashboard.html:62
+msgid "see all"
+msgstr "ver todo"
+
+#: templates/mtgather/dashboard.html:70 templates/mtgather/list.html:18
+#: templates/mtgather/list.html:50
+msgid "Result"
+msgstr "Resultado"
+
+#: templates/mtgather/dashboard.html:72 templates/mtgather/detail.html:66
+#: templates/mtgather/list.html:52
+msgid "Turns"
+msgstr "Turnos"
+
+#: templates/mtgather/dashboard.html:73
+msgid "Life"
+msgstr "Vida"
+
+#: templates/mtgather/dashboard.html:74
+msgid "Detail"
+msgstr "Detalle"
+
+#: templates/mtgather/dashboard.html:82 templates/mtgather/detail.html:14
+#: templates/mtgather/list.html:24 templates/mtgather/list.html:64
+msgid "Void"
+msgstr "Anulada"
+
+#: templates/mtgather/dashboard.html:84 templates/mtgather/detail.html:15
+#: templates/mtgather/list.html:65
+msgid "Win"
+msgstr "Victoria"
+
+#: templates/mtgather/dashboard.html:86 templates/mtgather/detail.html:16
+#: templates/mtgather/list.html:66
+msgid "Loss"
+msgstr "Derrota"
+
+#: templates/mtgather/dashboard.html:92 templates/mtgather/decks.html:31
+#: templates/mtgather/list.html:74
+msgid "open"
+msgstr "abrir"
+
+#: templates/mtgather/dashboard.html:100
+msgid "No match recorded yet."
+msgstr "Aún no hay partidas registradas."
+
+#: templates/mtgather/dashboard.html:101
+msgid ""
+"Import your log with <code>manage.py import_log</code> to fill the board."
+msgstr "Importa tu log con <code>manage.py import_log</code> para llenar el panel."
+
+#: templates/mtgather/dashboard.html:109
+msgid "By deck"
+msgstr "Por mazo"
+
+#: templates/mtgather/dashboard.html:123
+msgid "No deck linked to a match yet."
+msgstr "Ningún mazo asociado a partidas."
+
+#: templates/mtgather/dashboard.html:132
+msgid "Account"
+msgstr "Cuenta"
+
+#: templates/mtgather/dashboard.html:134
+msgid "Gold"
+msgstr "Oro"
+
+#: templates/mtgather/dashboard.html:135
+msgid "Gems"
+msgstr "Gemas"
+
+#: templates/mtgather/dashboard.html:136
+msgid "Vault"
+msgstr "Cámara"
+
+#: templates/mtgather/dashboard.html:137
+msgid "Cards owned"
+msgstr "Cartas en propiedad"
+
+#: templates/mtgather/dashboard.html:139
+msgid "No inventory read. Open your profile in game."
+msgstr "Inventario no leído. Abre tu perfil en el juego."
+
+#: templates/mtgather/dashboard.html:146
+msgid "Wildcards"
+msgstr "Comodines"
+
+#: templates/mtgather/dashboard.html:149 templates/mtgather/deck.html:25
+msgid "Common"
+msgstr "Común"
+
+#: templates/mtgather/dashboard.html:150 templates/mtgather/deck.html:26
+msgid "Uncommon"
+msgstr "Poco común"
+
+#: templates/mtgather/dashboard.html:151 templates/mtgather/deck.html:27
+msgid "Rare"
+msgstr "Rara"
+
+#: templates/mtgather/dashboard.html:152 templates/mtgather/deck.html:28
+msgid "Mythic"
+msgstr "Mítica"
+
+#: templates/mtgather/dashboard.html:154
+#, python-format
+msgid "Wildcard track: %(position)s"
+msgstr "Pista de comodines: %(position)s"
+
+#: templates/mtgather/dashboard.html:156
+msgid "Nothing to show."
+msgstr "Nada que mostrar."
+
+#: templates/mtgather/deck.html:14
+#, python-format
+msgid "%(wins)s wins / %(matches)s matches"
+msgstr "%(wins)s victorias / %(matches)s partidas"
+
+#: templates/mtgather/deck.html:21
+msgid "Wildcards needed"
+msgstr "Comodines necesarios"
+
+#: templates/mtgather/deck.html:31
+msgid "You own every card in this deck."
+msgstr "Tienes todas las cartas de este mazo."
+
+#: templates/mtgather/deck.html:34
+msgid ""
+"Collection unknown. Open the Collection screen in game so the app can "
+"compare."
+msgstr "Colección desconocida. Abre la pantalla Colección para que la app compare."
+
+#: templates/mtgather/deck.html:40
+msgid "List"
+msgstr "Lista"
+
+#: templates/mtgather/deck.html:41
+#, python-format
+msgid "%(counter)s card line"
+msgid_plural "%(counter)s card lines"
+msgstr[0] "%(counter)s línea de carta"
+msgstr[1] "%(counter)s línea de carta"
+
+#: templates/mtgather/deck.html:42
+msgid "Hover a card name to see it."
+msgstr "Pasa el cursor por un nombre para ver la carta."
+
+#: templates/mtgather/deck.html:52
+msgid "Qty"
+msgstr "Cant."
+
+#: templates/mtgather/deck.html:53
+msgid "Card"
+msgstr "Carta"
+
+#: templates/mtgather/deck.html:54
+msgid "Rarity"
+msgstr "Rareza"
+
+#: templates/mtgather/deck.html:55
+msgid "Owned"
+msgstr "En propiedad"
+
+#: templates/mtgather/deck.html:63 templates/mtgather/detail.html:45
+#: templates/mtgather/detail.html:48
+msgid "card"
+msgstr "carta"
+
+#: templates/mtgather/deck.html:76
+msgid "back to decks"
+msgstr "volver a los mazos"
+
+#: templates/mtgather/decks.html:3 templates/mtgather/decks.html:8
+msgid "Decks"
+msgstr "Mazos"
+
+#: templates/mtgather/decks.html:18
+msgid "Cards"
+msgstr "Cartas"
+
+#: templates/mtgather/decks.html:38
+msgid "No deck list yet. Open the Decks screen in game, then run the sync."
+msgstr "Sin lista de mazo. Abre la pantalla Mazos en el juego y lanza la sincronización."
+
+#: templates/mtgather/detail.html:3 templates/mtgather/detail.html:9
+msgid "Match"
+msgstr "Partida"
+
+#: templates/mtgather/detail.html:17
+msgid "opponent conceded"
+msgstr "rival abandonó"
+
+#: templates/mtgather/detail.html:17
+msgid "conceded"
+msgstr "abandonaste"
+
+#: templates/mtgather/detail.html:20
+msgid "Flip result"
+msgstr "Invertir resultado"
+
+#: templates/mtgather/detail.html:27
+msgid "Turn by turn"
+msgstr "Turno a turno"
+
+#: templates/mtgather/detail.html:30
+msgid "opponent colors"
+msgstr "colores del rival"
+
+#: templates/mtgather/detail.html:38
+#, python-format
+msgid "Turn %(turn)s"
+msgstr "Turno %(turn)s"
+
+#: templates/mtgather/detail.html:41
+msgid "You"
+msgstr "Tú"
+
+#: templates/mtgather/detail.html:41
+msgid "Opponent"
+msgstr "Rival"
+
+#: templates/mtgather/detail.html:44
+msgid "end of game"
+msgstr "fin de la partida"
+
+#: templates/mtgather/detail.html:44
+msgid "ability"
+msgstr "habilidad"
+
+#: templates/mtgather/detail.html:49
+msgid "you"
+msgstr "tú"
+
+#: templates/mtgather/detail.html:49
+msgid "opponent"
+msgstr "rival"
+
+#: templates/mtgather/detail.html:56
+msgid "No turn by turn record for this match."
+msgstr "Sin registro turno a turno para esta partida."
+
+#: templates/mtgather/detail.html:63
+msgid "Summary"
+msgstr "Resumen"
+
+#: templates/mtgather/detail.html:67 templates/mtgather/list.html:53
+msgid "Final life"
+msgstr "Vida final"
+
+#: templates/mtgather/detail.html:68
+msgid "Margin"
+msgstr "Margen"
+
+#: templates/mtgather/detail.html:69 templates/mtgather/list.html:54
+msgid "Games"
+msgstr "Partidas"
+
+#: templates/mtgather/detail.html:70 templates/mtgather/list.html:55
+msgid "Concedes"
+msgstr "Abandonos"
+
+#: templates/mtgather/detail.html:71 templates/mtgather/list.html:56
+msgid "Source"
+msgstr "Canal"
+
+#: templates/mtgather/detail.html:72
+msgid "Imported"
+msgstr "Importada"
+
+#: templates/mtgather/detail.html:80
+msgid "Annotate the match"
+msgstr "Anotar la partida"
+
+#: templates/mtgather/detail.html:83
+msgid "Deck played"
+msgstr "Mazo jugado"
+
+#: templates/mtgather/detail.html:92
+msgid "Note"
+msgstr "Nota"
+
+#: templates/mtgather/detail.html:93
+msgid "Bad mulligan, kept two lands, lost on turn 9..."
+msgstr "Mulligan malo, dos tierras guardadas, derrota en el turno 9..."
+
+#: templates/mtgather/detail.html:94
+msgid "Save"
+msgstr "Guardar"
+
+#: templates/mtgather/detail.html:103
+msgid "Your cards seen"
+msgstr "Tus cartas vistas"
+
+#: templates/mtgather/detail.html:119
+msgid "Cards not extracted for this match."
+msgstr "Cartas no extraídas para esta partida."
+
+#: templates/mtgather/detail.html:125
+msgid "Opponent cards seen"
+msgstr "Cartas del rival vistas"
+
+#: templates/mtgather/detail.html:141
+msgid "No opponent card revealed."
+msgstr "Ninguna carta del rival revelada."
+
+#: templates/mtgather/detail.html:147
+msgid "back to matches"
+msgstr "volver a las partidas"
+
+#: templates/mtgather/list.html:11
+#, python-format
+msgid "%(total)s results · %(rate)s%% wins"
+msgstr "%(total)s resultados · %(rate)s%% de victorias"
+
+#: templates/mtgather/list.html:21 templates/mtgather/list.html:32
+msgid "All"
+msgstr "Todas"
+
+#: templates/mtgather/list.html:22
+msgid "Wins"
+msgstr "Victorias"
+
+#: templates/mtgather/list.html:23
+msgid "Losses"
+msgstr "Derrotas"
+
+#: templates/mtgather/list.html:40
+msgid "Filter"
+msgstr "Filtrar"
+
+#: templates/mtgather/list.html:80
+msgid "No match matches this filter."
+msgstr "Ninguna partida coincide con este filtro."

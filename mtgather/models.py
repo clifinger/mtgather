@@ -47,7 +47,7 @@ class Match(models.Model):
     WIN = "win"
     LOSS = "loss"
     VOID = "void"
-    RESULT_CHOICES = [(WIN, "Victoire"), (LOSS, "Défaite"), (VOID, "Annulée")]
+    RESULT_CHOICES = [(WIN, "Win"), (LOSS, "Loss"), (VOID, "Void")]
 
     match_id = models.CharField(max_length=64, unique=True)
     deck = models.ForeignKey(
@@ -97,13 +97,13 @@ class MatchEvent(models.Model):
     DEATH = "death"
     CONCEDE = "concede"
     KIND_CHOICES = [
-        (LAND, "Terrain joué"),
-        (CREATURE, "Créature jouée"),
-        (SPELL, "Sort lancé"),
-        (PERMANENT, "Permanent joué"),
-        (DAMAGE, "Dégâts"),
-        (DEATH, "Mort"),
-        (CONCEDE, "Forfait"),
+        (LAND, "Land played"),
+        (CREATURE, "Creature played"),
+        (SPELL, "Spell cast"),
+        (PERMANENT, "Permanent played"),
+        (DAMAGE, "Damage"),
+        (DEATH, "Death"),
+        (CONCEDE, "Concede"),
     ]
 
     match = models.ForeignKey(Match, on_delete=models.CASCADE, related_name="events")
@@ -158,4 +158,4 @@ class InventorySnapshot(models.Model):
         ordering = ["-taken_at"]
 
     def __str__(self):
-        return "inventaire %s" % self.taken_at
+        return "inventory %s" % self.taken_at

@@ -34,7 +34,7 @@ def json_blocks(raw, keyword):
 
 
 class Command(BaseCommand):
-    help = "Importe l'inventaire, la collection et les decks depuis les ecrans du jeu"
+    help = "Import inventory, collection and decks from the in-game screens"
 
     def add_arguments(self, parser):
         parser.add_argument("--log", default=None)
@@ -48,7 +48,7 @@ class Command(BaseCommand):
                     path = candidate
                     break
         if not path or not os.path.exists(path):
-            self.stderr.write("aucun log trouve")
+            self.stderr.write("no log found")
             return
 
         raw = open(os.path.expanduser(path), encoding="utf-8", errors="replace").read()
@@ -89,7 +89,7 @@ class Command(BaseCommand):
                 wc_track=inventory.get("WcTrackPosition") or 0,
             )
             self.stdout.write(
-                "inventaire: %s or, %s gemmes, coffre %s%%, wildcards %s/%s/%s/%s"
+                "inventory: %s gold, %s gems, vault %s%%, wildcards %s/%s/%s/%s"
                 % (
                     snapshot.gold,
                     snapshot.gems,
@@ -113,7 +113,7 @@ class Command(BaseCommand):
             card, _ = Card.objects.get_or_create(arena_id=grp)
             OwnedCard.objects.update_or_create(card=card, foil=False, defaults={"count": count})
             stored += 1
-        self.stdout.write("collection: %d cartes" % stored)
+        self.stdout.write("collection: %d cards" % stored)
 
         decks = []
         for data in json_blocks(raw, '"DeckGetDeckLists"'):
@@ -126,4 +126,4 @@ class Command(BaseCommand):
         for name, size in decks:
             self.stdout.write("deck: %s (%d references)" % (name, size))
         if not decks:
-            self.stdout.write("deck: aucune liste (ouvre l'ecran Decks dans le jeu)")
+            self.stdout.write("deck: no list found (open the Decks screen in game)")

@@ -8,7 +8,7 @@ from mtgather.models import Card
 
 
 class Command(BaseCommand):
-    help = "Resout les noms de cartes manquants via Scryfall"
+    help = "Resolve missing card names and images through Scryfall"
 
     def add_arguments(self, parser):
         parser.add_argument("--limit", type=int, default=250)
@@ -44,4 +44,4 @@ class Command(BaseCommand):
             card.save()
             done += 1
             time.sleep(0.08)
-        self.stdout.write("cartes resolues: %d" % done)
+        self.stdout.write("cards resolved: %d" % done)
