@@ -58,38 +58,6 @@ Then in Arena: Options, View Account, tick `Detailed Logs (Plugin Support)`, res
 Without it the log has no game states and the timeline stays empty. Open the Collection and Decks
 screens once so the app can read your cards and lists.
 
-## How it works
-
-Arena writes a Unity log with a nasty habit of repeating itself. Each game state message is a diff
-keyed by `gameStateId`, and the same action shows up in message after message. Two details make the
-whole thing readable:
-
-- The `actions` array only holds your own actions plus the opponent's mana taps. The timeline
-  therefore comes from zone changes instead: stack (`27`) for instants and sorceries, battlefield
-  (`28`) for lands, creatures and other permanents, with `controllerSeatId` deciding the column.
-- Your seat is read per match from `authenticateResponse.clientId` matched against
-  `reservedPlayers`. Seats swap between games, and a hardcoded seat turns your wins into losses.
-
-Damage comes from `AnnotationType_DamageDealt` (source, target, amount). Deaths come from
-`AnnotationType_ZoneTransfer` with category `Destroy`, `SBA_Damage` or `Sacrifice`. A death gets its
-own line only when nothing else explains it, so you do not read the same event twice. Names are
-struck through from the death onward, and the losing side is struck on the final turn.
-
-Deck assignment compares the cards seen in the match against every list in the log, keeping the
-best overlap above 60 percent with at least three shared cards. Ties go to the deck you play most.
-
-## Reading the log's blind spots
-
-Arena never says who a removal spell targets, and gives tokens a numeric name id. Two tricks make
-the timeline usable anyway. When a permanent leaves the battlefield during another player's
-resolution, it is attached to that spell as its target, which covers destroy, exile, bounce and
-sacrifice. Tokens get a label built from what the log does carry: power, toughness, subtype, so you
-read `2/2 Zombie token` instead of `card #1132669`.
-
-Nothing is ever lost either: every log version is archived in `data/logs` before import,
-`manage.py rebuild` replays all of them, and `manage.py history export backup.json` writes the whole
-database as portable JSON you can restore on a fresh install.
-
 ## Card names in French and Spanish
 
 Card names follow the interface language. The English name is always in the database; French and

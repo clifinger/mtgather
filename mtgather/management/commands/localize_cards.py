@@ -3,6 +3,7 @@ import json
 import os
 import tempfile
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -140,9 +141,20 @@ class Command(BaseCommand):
 
         def resolve(card):
             query = urllib.parse.quote('!"%s" lang:%s' % (card.name, language))
-            try:
-                data = scryfall("https://api.scryfall.com/cards/search?q=" + query)
-            except Exception:
+            data = None
+            for attempt in range(4):
+                try:
+                    data = scryfall("https://api.scryfall.com/cards/search?q=" + query)
+                    break
+                except urllib.error.HTTPError as exc:
+                    if exc.code == 429:
+                        time.sleep(1.5 * (attempt + 1))
+                        continue
+                    return 0
+                except Exception:
+                    time.sleep(0.8)
+                    continue
+            if data is None:
                 return 0
             printed = next(
                 (row.get("printed_name") for row in data.get("data") or [] if row.get("printed_name")),
