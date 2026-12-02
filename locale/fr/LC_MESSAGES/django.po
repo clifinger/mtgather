@@ -1,23 +1,16 @@
 # SOME DESCRIPTIVE TITLE.
 # Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
 # This file is distributed under the same license as the PACKAGE package.
-# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
-#, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: PACKAGE VERSION\n"
+"Project-Id-Version: MT Gather\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 03:35+0000\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"Language: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % "
-"1000000 == 0 ? 1 : 2;\n"
+"Language: fr\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
 #: templates/base.html:12
 msgid "Main navigation"
@@ -52,7 +45,7 @@ msgstr "Saison en cours"
 msgid "%(counter)s match recorded"
 msgid_plural "%(counter)s matches recorded"
 msgstr[0] "%(counter)s partie enregistrée"
-msgstr[1] "%(counter)s partie enregistrée"
+msgstr[1] "%(counter)s parties enregistrées"
 
 #: templates/mtgather/dashboard.html:15
 msgid "See matches"
@@ -256,10 +249,9 @@ msgstr "Liste"
 msgid "%(counter)s card line"
 msgid_plural "%(counter)s card lines"
 msgstr[0] "%(counter)s ligne de carte"
-msgstr[1] "%(counter)s ligne de carte"
+msgstr[1] "%(counter)s lignes de cartes"
 
 #: templates/mtgather/deck.html:41
-#, fuzzy
 #| msgid "card"
 msgid "cards"
 msgstr "cartes"
@@ -459,3 +451,15 @@ msgstr "Filtrer"
 #: templates/mtgather/list.html:80
 msgid "No match matches this filter."
 msgstr "Aucune partie ne correspond à ce filtre."
+
+msgid "common"
+msgstr "commune"
+
+msgid "uncommon"
+msgstr "peu commune"
+
+msgid "rare"
+msgstr "rare"
+
+msgid "mythic"
+msgstr "mythique"

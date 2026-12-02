@@ -36,6 +36,14 @@ def test_language_cookie_renders_french():
         assert 'lang="fr"' in response.read().decode()
 
 
+@pytest.mark.parametrize("path", ["/", "/deck/"])
+def test_spanish_leaves_no_english_labels(path):
+    with fetch(path, cookie="django_language=es") as response:
+        body = response.read().decode()
+    for english in ("card lines", "matches recorded", "uncommon", "Wildcards needed"):
+        assert english not in body, "%s still shows %r" % (path, english)
+
+
 def test_pages_survive_the_healthcheck_url():
     with fetch("/") as response:
         assert response.status == 200
