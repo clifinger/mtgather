@@ -86,7 +86,8 @@ mise run dev
 ```
 
 `mise run dev` runs the server on port 8010 and the log watcher together. Other tasks:
-`mise run import`, `mise run resolve`, `mise run sync`, `mise run decks`.
+`mise run import`, `mise run resolve`, `mise run sync`, `mise run decks`, `mise run test` (unit,
+integration, then e2e against the running app) and `mise run types` (mypy with django-stubs).
 
 Translations: `./.venv/bin/python manage.py makemessages -l fr -l es`, then `compilemessages`.
 

@@ -18,3 +18,14 @@ services:
       timeout: 5s
       retries: 3
       start_period: 40s
+
+  translator:
+    build: .
+    container_name: mtgather-translator
+    restart: unless-stopped
+    environment:
+      MTGATHER_ROLE: translator
+      MTGATHER_DATA: /data
+      MTGATHER_ARCHIVE: /data/logs
+    volumes:
+      - ./data:/data

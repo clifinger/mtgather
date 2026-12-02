@@ -3,6 +3,10 @@ set -e
 
 mkdir -p "$MTGATHER_DATA" "$MTGATHER_ARCHIVE"
 
+if [ "$MTGATHER_ROLE" = "translator" ]; then
+  exec python manage.py translate_worker
+fi
+
 python manage.py migrate --noinput
 python manage.py collectstatic --noinput --clear >/dev/null
 

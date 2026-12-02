@@ -1,5 +1,4 @@
 import glob
-import json
 import os
 
 from django.core.management import call_command

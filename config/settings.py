@@ -1,6 +1,5 @@
-from pathlib import Path
-
 import os
+from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = Path(os.environ.get("MTGATHER_DATA", str(BASE_DIR)))
@@ -65,7 +64,7 @@ DATABASES = {
     }
 }
 
-AUTH_PASSWORD_VALIDATORS = []
+AUTH_PASSWORD_VALIDATORS: list[str] = []
 
 LANGUAGE_CODE = "en"
 TIME_ZONE = "UTC"

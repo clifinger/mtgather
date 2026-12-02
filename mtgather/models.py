@@ -18,8 +18,6 @@ class Deck(models.Model):
     arena_id = models.CharField(max_length=40, blank=True)
     colors = models.CharField(max_length=8, blank=True)
     image_url = models.URLField(max_length=400, blank=True)
-    name_fr = models.CharField(max_length=120, blank=True)
-    name_es = models.CharField(max_length=120, blank=True)
     archetype = models.CharField(max_length=60, blank=True)
 
     class Meta:
@@ -37,8 +35,6 @@ class Card(models.Model):
     type_line = models.CharField(max_length=120, blank=True)
     colors = models.CharField(max_length=8, blank=True)
     image_url = models.URLField(max_length=400, blank=True)
-    name_fr = models.CharField(max_length=120, blank=True)
-    name_es = models.CharField(max_length=120, blank=True)
 
     class Meta:
         ordering = ["name"]
@@ -163,3 +159,16 @@ class InventorySnapshot(models.Model):
 
     def __str__(self):
         return "inventory %s" % self.taken_at
+
+
+class CardName(models.Model):
+    card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name="names")
+    lang = models.CharField(max_length=8)
+    name = models.CharField(max_length=120)
+
+    class Meta:
+        unique_together = ("card", "lang")
+        indexes = [models.Index(fields=["lang"])]
+
+    def __str__(self):
+        return "%s (%s)" % (self.name, self.lang)

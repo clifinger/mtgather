@@ -446,23 +446,20 @@ class Command(BaseCommand):
                 for ev in events:
                     card = None
                     if ev["grp"]:
-                        card, created_card = Card.objects.get_or_create(arena_id=ev["grp"])
+                        card, _created_card = Card.objects.get_or_create(arena_id=ev["grp"])
                         label = names.get(("grp", ev["grp"]))
                         if not card.name and label:
                             card.name = label
                             card.save(update_fields=["name"])
                     target_card = None
                     if ev.get("target"):
-                        target_card, made_target = Card.objects.get_or_create(arena_id=ev["target"])
+                        target_card, _made_target = Card.objects.get_or_create(arena_id=ev["target"])
                         label = names.get(("grp", ev["target"]))
                         if label and not target_card.name:
                             target_card.name = label
                             target_card.save(update_fields=["name"])
                     victim = ev.get("victim")
-                    if victim is None:
-                        target_seat = None
-                    else:
-                        target_seat = 0 if victim == match_team else victim
+                    target_seat = None if victim is None else 0 if victim == match_team else victim
                     bulk.append(
                         MatchEvent(
                             match=match,

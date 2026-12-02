@@ -1,3 +1,4 @@
+import contextlib
 import json
 import os
 import re
@@ -26,10 +27,8 @@ def json_blocks(raw, keyword):
             elif char == "}":
                 depth -= 1
                 if depth == 0:
-                    try:
+                    with contextlib.suppress(ValueError):
                         yield json.loads(raw[start : index + 1])
-                    except ValueError:
-                        pass
                     break
 
 

@@ -20,6 +20,14 @@ run = "bash scripts/dev.sh"
 description = "Surveille Player.log et importe a chaque changement"
 run = "uv run python manage.py watch_log"
 
+[tasks.test]
+description = "Unit and integration tests, then e2e against the running container"
+run = "uv run python -m pytest tests/unit tests/integration && uv run python -m pytest tests/e2e"
+
+[tasks.types]
+description = "Type check the app with mypy and django-stubs"
+run = "uv run mypy mtgather config"
+
 [tasks.localize]
 description = "Fill French and Spanish card names from Scryfall"
 run = "uv run python manage.py localize_cards --lang fr --limit 400 && uv run python manage.py localize_cards --lang es --limit 400"

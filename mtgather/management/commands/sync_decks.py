@@ -1,3 +1,4 @@
+import contextlib
 import hashlib
 import json
 import os
@@ -45,10 +46,8 @@ def read_decks(raw):
             elif char == "]":
                 depth -= 1
                 if depth == 0:
-                    try:
+                    with contextlib.suppress(ValueError):
                         decks[match.group(1)] = json.loads(blob[cursor : index + 1])
-                    except ValueError:
-                        pass
                     break
     return {deck_id: names.get(deck_id, "") for deck_id in decks}, decks
 

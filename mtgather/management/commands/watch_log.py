@@ -7,9 +7,31 @@ import time
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
 
-ARCHIVE_DIR = os.environ.get("MTGATHER_ARCHIVE") or os.path.expanduser(
-    "~/.local/share/mtgather/logs"
-)
+
+def archive_dir() -> str:
+    configured = os.environ.get("MTGATHER_ARCHIVE")
+    if configured:
+        return configured
+    return os.path.expanduser("~/.local/share/mtgather/logs")
+
+
+def archive_log(path: str, target_dir: str | None = None) -> str | None:
+    directory = target_dir or archive_dir()
+    os.makedirs(directory, exist_ok=True)
+    try:
+        with open(path, "rb") as handle:
+            digest = hashlib.md5(handle.read()).hexdigest()[:12]
+    except OSError:
+        return None
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    target = os.path.join(directory, "Player-%s-%s.log" % (stamp, digest))
+    if os.path.exists(target):
+        return target
+    try:
+        shutil.copy2(path, target)
+    except OSError:
+        return None
+    return target
 
 LOG_CANDIDATES = [
     os.environ.get("MTGATHER_LOG", ""),
@@ -50,23 +72,9 @@ class Command(BaseCommand):
                 return None
             return (stat.st_mtime, stat.st_size)
 
-        os.makedirs(ARCHIVE_DIR, exist_ok=True)
+        os.makedirs(archive_dir(), exist_ok=True)
 
-        def archive():
-            try:
-                digest = hashlib.md5(open(path, "rb").read()).hexdigest()[:12]
-            except OSError:
-                return None
-            target = os.path.join(ARCHIVE_DIR, "Player-%s-%s.log" % (time.strftime("%Y%m%d-%H%M%S"), digest))
-            if os.path.exists(target):
-                return target
-            try:
-                shutil.copy2(path, target)
-            except OSError:
-                return None
-            return target
-
-        state_file = os.path.join(ARCHIVE_DIR, "..", "state.json")
+        state_file = os.path.join(archive_dir(), "..", "state.json")
         state = {}
         try:
             state = json.load(open(state_file, encoding="utf-8"))
@@ -98,7 +106,7 @@ class Command(BaseCommand):
                     time.sleep(options["poll"])
                     continue
                 last = current
-                saved = archive()
+                saved = archive_log(path)
                 if saved:
                     self.stdout.write("archive: %s" % os.path.basename(saved))
                 try:
