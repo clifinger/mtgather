@@ -41,45 +41,23 @@ choice sticks in a cookie.
 
 ## Run it
 
-Docker is the only requirement. The image carries Python, Django and gunicorn.
-
-### 1. Point it at your log
-
-`Player.log` sits inside the game folder. Give the folder that contains it, not the file.
-
-| Install | Folder |
-|---|---|
-| Steam or Proton | `~/.local/share/Steam/steamapps/compatdata/2141910/pfx/drive_c/users/steamuser/AppData/LocalLow/Wizards Of The Coast/MTGA` |
-| Standalone or Heroic prefix | `<prefix>/drive_c/users/<user>/AppData/LocalLow/Wizards Of The Coast/MTGA` |
-| Windows | `%USERPROFILE%\AppData\LocalLow\Wizards Of The Coast\MTGA` |
-
-Put it in a `.env` next to `docker-compose.yml`:
-
-```
-MTGA_LOG_DIR=/home/you/.local/share/mtga-standalone/pfx/drive_c/users/you/AppData/LocalLow/Wizards Of The Coast/MTGA
-```
-
-Compose mounts that folder read only at `/mtga` and sets `MTGATHER_LOG=/mtga/Player.log` in the
-container. Without a `.env` it falls back to the path written in `docker-compose.yml`.
-
-### 2. Build and start
-
 ```bash
+git clone https://github.com/clifinger/mtgather && cd mtgather
+echo "MTGA_LOG_DIR=$HOME/.local/share/mtga-standalone/pfx/drive_c/users/$USER/AppData/LocalLow/Wizards Of The Coast/MTGA" > .env
 docker compose up -d --build
 ```
 
-Then open http://127.0.0.1:8010. First boot creates the database, runs migrations and imports what
-the log already holds. The container is set to `restart: unless-stopped` and Docker starts with
-your session, so it is up again after a reboot without you doing anything.
+Open http://127.0.0.1:8010. Docker is the only requirement; the image carries Python, Django and
+gunicorn, and the container comes back up on its own after a reboot.
 
-### 3. Enable detailed logs in Arena
+Steam instead of a standalone install? Use
+`$HOME/.local/share/Steam/steamapps/compatdata/2141910/pfx/drive_c/users/steamuser/AppData/LocalLow/Wizards Of The Coast/MTGA`.
+On Windows, `%USERPROFILE%\AppData\LocalLow\Wizards Of The Coast\MTGA`. Give the folder, not the
+file.
 
-In game: Options, View Account, tick `Detailed Logs (Plugin Support)`, restart Arena. Without that
-setting the log has no game states and the timeline stays empty. You can confirm it in the log
-itself, line 36 reads `DETAILED LOGS: ENABLED`.
-
-Two screens are worth opening once: Collection fills `PlayerCards`, and Decks fills the deck lists.
-Until you do, owned cards and deck lists stay empty, which also means no wildcard maths.
+Then in Arena: Options, View Account, tick `Detailed Logs (Plugin Support)`, restart the game.
+Without it the log has no game states and the timeline stays empty. Open the Collection and Decks
+screens once so the app can read your cards and lists.
 
 ### Everyday commands
 
@@ -132,26 +110,17 @@ struck through from the death onward, and the losing side is struck on the final
 Deck assignment compares the cards seen in the match against every list in the log, keeping the
 best overlap above 60 percent with at least three shared cards. Ties go to the deck you play most.
 
-## Three hard problems, and what the app does about them
+## Reading the log's blind spots
 
-**The opponent's targets are not in the log.** Arena records your actions and the opponent's mana
-taps, nothing else. The workaround is to watch the battlefield instead: when a permanent leaves the
-battlefield during another player's resolution, that permanent is attached to the resolving spell as
-its target. That covers destroy, exile, bounce and sacrifice, so a removal spell shows its victim
-even though the log never says "target".
+Arena never says who a removal spell targets, and gives tokens a numeric name id. Two tricks make
+the timeline usable anyway. When a permanent leaves the battlefield during another player's
+resolution, it is attached to that spell as its target, which covers destroy, exile, bounce and
+sacrifice. Tokens get a label built from what the log does carry: power, toughness, subtype, so you
+read `2/2 Zombie token` instead of `card #1132669`.
 
-**Tokens have no printable name.** Arena gives them a numeric name id that Scryfall does not always
-know. Instead of showing a bare number, the import builds a label from what the log does provide:
-power, toughness and subtype. You see `2/2 Zombie token` rather than `card #1132669`. When even that
-is missing, the id stays, because inventing a name would be worse.
-
-**A deleted log takes its matches with it.** Three layers of protection:
-
-- every log version is archived in `data/logs` before import, so an uninstall keeps the history;
-- `manage.py rebuild` replays every log it can find, current and archived, then re-resolves names and
-  images;
-- `manage.py history export backup.json` writes the whole database as portable JSON, and
-  `manage.py history import backup.json` restores it on a fresh install.
+Nothing is ever lost either: every log version is archived in `data/logs` before import,
+`manage.py rebuild` replays all of them, and `manage.py history export backup.json` writes the whole
+database as portable JSON you can restore on a fresh install.
 
 ## Card names in French and Spanish
 
@@ -166,13 +135,11 @@ docker compose exec mtgather python manage.py localize_cards --lang es --limit 4
 
 Each run fills the next batch of untranslated cards, so calling it a few times covers a collection.
 
-## Limits, honestly
+## TODO
 
-- A spell that targets without touching a permanent (a counterspell, a discard spell, a pump spell)
-  still shows no target. The battlefield trick only sees permanents.
-- A token with neither name, power nor subtype keeps its numeric id.
-- Matches played before detailed logs were enabled have no timeline. A log that was never archived
-  cannot be rebuilt; the JSON export is the only way to carry an old database over.
+- [ ] Target detection for spells that never touch a permanent: counterspells, discard, pump.
+- [ ] Token names from Arena's own data files instead of the power/subtype label.
+- [ ] One-pass localization of the whole collection instead of batched runs.
 
 ## Develop without Docker
 
