@@ -47,7 +47,8 @@ echo "MTGA_LOG_DIR=$HOME/.local/share/mtga-standalone/pfx/drive_c/users/$USER/Ap
 docker compose up -d --build
 ```
 
-Open http://127.0.0.1:8010.
+Open http://127.0.0.1:8010. A second container starts on its own and fills the card names in ten
+languages, so the interface is already translated when you switch language.
 
 Steam instead of a standalone install? Use
 `$HOME/.local/share/Steam/steamapps/compatdata/2141910/pfx/drive_c/users/steamuser/AppData/LocalLow/Wizards Of The Coast/MTGA`.
@@ -57,19 +58,6 @@ file.
 Then in Arena: Options, View Account, tick `Detailed Logs (Plugin Support)`, restart the game.
 Without it the log has no game states and the timeline stays empty. Open the Collection and Decks
 screens once so the app can read your cards and lists.
-
-## Card names in French and Spanish
-
-Card names follow the interface language. The English name is always in the database; French and
-Spanish printed names come from Scryfall (`printed_name`) and are stored per card. Switching the
-language and refreshing shows the localized names in the timeline, the deck page and the card lists.
-
-```bash
-docker compose exec mtgather python manage.py localize_cards --lang fr --limit 400
-docker compose exec mtgather python manage.py localize_cards --lang es --limit 400
-```
-
-Each run fills the next batch of untranslated cards, so calling it a few times covers a collection.
 
 ## TODO
 
