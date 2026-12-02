@@ -175,8 +175,7 @@ def decks(request):
             {
                 "deck": deck,
                 "cards": deck.cards.count(),
-                "total_cards": sum(row["count"] for row in rows),
-            "matches": played.count(),
+                "matches": played.count(),
                 "wins": wins,
                 "rate": round(100 * wins / played.count(), 1) if played.count() else 0.0,
             }

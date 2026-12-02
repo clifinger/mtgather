@@ -42,5 +42,15 @@ def test_deck_pages(client):
     assert client.get(reverse("mtgather:deck_detail", args=[deck.pk])).status_code == 200
 
 
+def test_decks_list_with_several_decks(client, card):
+    first = Deck.objects.create(name="Red Mono", colors="R")
+    second = Deck.objects.create(name="Blue Mono", colors="U")
+    first.cards.create(card=card, count=4)
+    second.cards.create(card=card, count=2)
+    response = client.get(reverse("mtgather:decks"))
+    assert response.status_code == 200
+    assert response.context["rows"][0]["cards"] >= 1
+
+
 def test_unknown_match_is_a_404(client):
     assert client.get(reverse("mtgather:detail", args=[999999])).status_code == 404
