@@ -32,6 +32,31 @@ Tâches séparées :
 | `mise run sync` | lit inventaire, collection et decks |
 | `mise run decks` | relit les listes de decks et attribue le deck joué |
 
+## Docker (démarrage automatique)
+
+```bash
+docker compose up -d
+```
+
+Le conteneur sert l'app sur http://127.0.0.1:8010, importe les parties dès que le log change
+et redémarre tout seul au boot du PC (politique `unless-stopped`, service Docker activé).
+
+| Élément | Emplacement |
+|---|---|
+| base SQLite + archives de logs | `./data` (volume local, hors image) |
+| log MTGA | monté en lecture seule sur `/mtga` |
+| code | figé dans l'image, reconstruire après modification |
+
+```bash
+docker compose logs -f      # suivre les imports
+docker compose restart      # redémarrer
+docker compose down         # arrêter
+docker compose up -d --build  # reconstruire après une modification du code
+```
+
+Si l'installation du jeu change de chemin, il faut ajuster le montage `volumes` dans
+`docker-compose.yml`.
+
 ## Emplacement du log
 
 | Installation | Chemin |

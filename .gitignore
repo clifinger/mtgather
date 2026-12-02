@@ -8,3 +8,5 @@ shots/
 *.bak-*
 .env
 db.sqlite3-*
+data/
+staticfiles/

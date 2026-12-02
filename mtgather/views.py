@@ -103,6 +103,13 @@ def match_detail(request, pk):
         if event.kind == MatchEvent.DEATH and event.card_id:
             deaths.setdefault(event.card_id, (event.turn, event.order))
     dead_ids = set(deaths)
+    fin = len(events)
+    for index, event in enumerate(events):
+        if event.kind == MatchEvent.CONCEDE:
+            fin = index + 1
+            break
+    events = events[:fin]
+
     for event in events:
         position = (event.turn, event.order)
         died_at = deaths.get(event.card_id) if event.card_id else None

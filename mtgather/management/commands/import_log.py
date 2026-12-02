@@ -9,6 +9,7 @@ from django.core.management.base import BaseCommand
 from mtgather.models import Card, Match, MatchCard, MatchEvent
 
 LOG_CANDIDATES = [
+    os.environ.get("MTGATHER_LOG", ""),
     "~/.local/share/mtga-standalone/pfx/drive_c/users/julien/AppData/LocalLow/"
     "Wizards Of The Coast/MTGA/Player.log",
     "~/.local/share/Steam/steamapps/compatdata/2141910/pfx/drive_c/users/steamuser/"
@@ -352,7 +353,8 @@ class Command(BaseCommand):
                 match_res.get("winningTeamId") is not None
                 and any(r.get("reason") == "ResultReason_Concede" for r in game_res)
             ):
-                perdant = 3 - match_team if match_team in (1, 2) else 0
+                gagnant = match_res.get("winningTeamId")
+                perdant = 3 - gagnant if gagnant in (1, 2) else 0
                 events.append(
                     {
                         "turn": tours,

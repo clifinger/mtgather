@@ -6,9 +6,12 @@ import time
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
 
-ARCHIVE_DIR = os.path.expanduser("~/.local/share/mtgather/logs")
+ARCHIVE_DIR = os.environ.get("MTGATHER_ARCHIVE") or os.path.expanduser(
+    "~/.local/share/mtgather/logs"
+)
 
 LOG_CANDIDATES = [
+    os.environ.get("MTGATHER_LOG", ""),
     "~/.local/share/mtga-standalone/pfx/drive_c/users/julien/AppData/LocalLow/"
     "Wizards Of The Coast/MTGA/Player.log",
 ]

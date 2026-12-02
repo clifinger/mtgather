@@ -7,6 +7,7 @@ from django.core.management.base import BaseCommand
 from mtgather.models import Card, InventorySnapshot, OwnedCard
 
 LOG_CANDIDATES = [
+    os.environ.get("MTGATHER_LOG", ""),
     "~/.local/share/mtga-standalone/pfx/drive_c/users/julien/AppData/LocalLow/"
     "Wizards Of The Coast/MTGA/Player.log",
 ]

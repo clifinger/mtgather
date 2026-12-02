@@ -1,0 +1,18 @@
+services:
+  mtgather:
+    build: .
+    container_name: mtgather
+    restart: unless-stopped
+    ports:
+      - "8010:8010"
+    environment:
+      MTGATHER_LOG: /mtga/Player.log
+    volumes:
+      - ./data:/data
+      - /home/julien/.local/share/mtga-standalone/pfx/drive_c/users/julien/AppData/LocalLow/Wizards Of The Coast/MTGA:/mtga:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8010/').read()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
